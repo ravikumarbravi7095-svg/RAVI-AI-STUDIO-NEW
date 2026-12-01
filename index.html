@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAVI AI STUDIO</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090d19;color:#fff;font-family:Arial,sans-serif}
+header{padding:20px;background:#111a2c;text-align:center;border-bottom:1px solid #293653}
+h1{margin:0;color:#55c8ff}
+header p{color:#b9c6da}
+main{max-width:850px;margin:auto;padding:18px}
+.card{background:#141e31;padding:18px;border:1px solid #293b59;border-radius:15px;margin-bottom:18px}
+label{display:block;margin:14px 0 7px;color:#c8d8f0}
+input,select,textarea{width:100%;padding:13px;border-radius:9px;border:1px solid #40516d;background:#0c1424;color:white;font-size:16px}
+textarea{min-height:110px;resize:vertical}
+button{background:#168bd1;color:white;border:0;padding:14px 20px;border-radius:9px;font-size:16px;font-weight:bold;width:100%;margin-top:15px}
+button:active{opacity:.8}
+.small{color:#9fb0ca;font-size:13px;line-height:1.6}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+h2{font-size:19px;margin-top:0}
+#status{color:#ffd479;margin-top:12px}
+footer{text-align:center;padding:25px;color:#8495ad}
+</style>
+</head>
+<body>
+<header>
+<h1>RAVI AI STUDIO</h1>
+<p>AI Video • Image • Audio Creation</p>
+<select id="language" onchange="changeLanguage()" style="max-width:180px">
+<option value="te">తెలుగు</option>
+<option value="en">English</option>
+</select>
+</header>
+<main>
+<div class="card">
+<h2 id="welcome">మీ AI క్రియేషన్ స్టూడియోకి స్వాగతం</h2>
+<label id="modeLabel">Generation Mode</label>
+<select id="mode">
+<option>Text to Video</option>
+<option>Text to Image</option>
+<option>Image to Video</option>
+<option>Text to Audio</option>
+<option>Audio to Video</option>
+</select>
+<label id="promptLabel">మీ Prompt రాయండి</label>
+<textarea id="prompt" placeholder="మీకు కావలసిన వీడియో లేదా ఇమేజ్ గురించి వివరించండి..."></textarea>
+<label>Visual Style</label>
+<select id="style">
+<option>2D</option>
+<option>3D</option>
+<option>Cinematic</option>
+<option>Realistic</option>
+</select>
+<div class="grid">
+<div>
+<label>Duration</label>
+<select id="duration">
+<option>5 seconds</option>
+<option>10 seconds</option>
+<option>15 seconds</option>
+<option>30 seconds</option>
+<option>1 minute</option>
+<option>2 minutes</option>
+</select>
+</div>
+<div>
+<label>Aspect Ratio</label>
+<select id="ratio">
+<option>9:16</option>
+<option>16:9</option>
+<option>1:1</option>
+<option>4:5</option>
+</select>
+</div>
+</div>
+<label>Video Audio Language</label>
+<select id="audioLanguage">
+<option>Telugu</option>
+<option>English</option>
+</select>
+<label>Upload Image or Audio (if required)</label>
+<input type="file" id="upload" accept="image/*,audio/*">
+<button onclick="generate()">Generate</button>
+<p id="status">AI generation backend ఇంకా కనెక్ట్ చేయలేదు.</p>
+</div>
+<div class="card">
+<h2>My Creations</h2>
+<p class="small">మీరు జనరేట్ చేసిన ఫైళ్లను ఇక్కడ చూపించడానికి Backend మరియు Storage కనెక్షన్ అవసరం.</p>
+</div>
+<div class="card">
+<h2>Plans</h2>
+<p>Free Plan – 540p / 720p</p>
+<p>Premium Plan – ₹399</p>
+<p class="small">Premium payment, subscription మరియు generation limits తరువాత సురక్షితంగా కనెక్ట్ చేస్తాము.</p>
+</div>
+</main>
+<footer>© 2026 RAVI AI STUDIO</footer>
+<script>
+function changeLanguage(){
+const en=document.getElementById('language').value==='en';
+document.getElementById('welcome').textContent=en?'Welcome to your AI Creation Studio':'మీ AI క్రియేషన్ స్టూడియోకి స్వాగతం';
+document.getElementById('modeLabel').textContent=en?'Generation Mode':'జనరేషన్ విధానం';
+document.getElementById('promptLabel').textContent=en?'Write your Prompt':'మీ Prompt రాయండి';
+}
+function generate(){
+document.getElementById('status').textContent='AI backend ఇంకా కనెక్ట్ కాలేదు. నిజమైన జనరేషన్ కోసం API మరియు Backend ఏర్పాటు చేయాలి.';
+}
+</script>
+</body>
+</html>
