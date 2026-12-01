@@ -3,35 +3,36 @@
 <html lang="te">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RAVI AI STUDIO</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080d19;color:#fff;font-family:Arial,sans-serif}
-header{text-align:center;padding:24px 12px;background:#111c30;border-bottom:1px solid #30415f}
-h1{color:#51c8ff;margin:0}
+body{margin:0;background:#080d19;color:white;font-family:Arial,sans-serif}
+header{padding:20px;text-align:center;background:#111c30;border-bottom:1px solid #30415f}
+header h1{margin:0;color:#51c8ff}
 header p{color:#b7c8df}
-main{max-width:850px;margin:auto;padding:16px}
-.card{background:#141f33;border:1px solid #30415f;border-radius:15px;padding:18px;margin-bottom:18px}
-h2{font-size:20px}
-label{display:block;margin:15px 0 7px;color:#c8d8ef}
+main{max-width:900px;margin:25px auto;padding:12px}
+.card{background:#141f33;border:1px solid #30415f;border-radius:15px;padding:20px;margin-bottom:18px}
+label{display:block;margin:16px 0 7px;color:#d2e0f3;font-weight:bold}
 input,select,textarea{width:100%;padding:13px;border-radius:9px;border:1px solid #435675;background:#0a1426;color:white;font-size:16px}
-textarea{min-height:115px;resize:vertical}
-button{width:100%;padding:15px;margin-top:16px;background:#168bd1;color:white;border:0;border-radius:9px;font-size:17px;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.6}
+textarea{min-height:120px;resize:vertical}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#status{padding:12px;background:#0a1426;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere}
-#resultArea img{width:100%;border-radius:12px;margin-top:15px}
+button{border:0;border-radius:9px;padding:15px;background:#168bd1;color:white;font-size:16px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+#generateButton{width:100%;margin-top:22px;background:linear-gradient(90deg,#087ebd,#7545d5)}
+#status{margin-top:17px;padding:14px;background:#091326;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+#result video,#result img{width:100%;margin-top:15px;border-radius:12px;background:#000}
+.download{display:block;margin-top:14px;padding:14px;background:#087ebd;color:white;text-decoration:none;text-align:center;border-radius:9px;font-weight:bold}
 .small{color:#a9bad1;font-size:13px;line-height:1.6}
 footer{text-align:center;padding:25px;color:#8294ad}
-@media(max-width:550px){.grid{grid-template-columns:1fr}main{padding:10px}}
+@media(max-width:550px){.grid{grid-template-columns:1fr}main{padding:8px}.card{padding:15px}}
 </style>
 </head>
 <body>
 
 <header>
 <h1>RAVI AI STUDIO</h1>
-<p>AI Video • Image • Audio Creation</p>
+<p>AI Video • Image Creation</p>
 <select id="language" onchange="changeLanguage()" style="max-width:180px">
 <option value="te">తెలుగు</option>
 <option value="en">English</option>
@@ -42,187 +43,625 @@ footer{text-align:center;padding:25px;color:#8294ad}
 <div class="card">
 <h2 id="welcome">మీ AI క్రియేషన్ స్టూడియోకి స్వాగతం</h2>
 
-<label>Generation Mode</label>
+<label id="modeLabel">Generation Mode</label>
 <select id="mode">
-<option value="Text to Image">Text to Image</option>
-<option value="Text to Video">Text to Video</option>
-<option value="Image to Video">Image to Video</option>
-<option value="Text to Audio">Text to Audio</option>
-<option value="Audio to Video">Audio to Video</option>
+<option value="image">Text to Image</option>
+<option value="video">Text to Video</option>
 </select>
 
-<label>మీ Prompt రాయండి</label>
+<label id="promptLabel">మీ Prompt రాయండి</label>
 <textarea id="prompt" placeholder="మీకు కావలసిన ఇమేజ్ లేదా వీడియో వివరించండి..."></textarea>
 
-<label>Visual Style</label>
+<label id="styleLabel">Visual Style</label>
 <select id="style">
-<option>2D</option>
-<option>3D</option>
-<option>Cinematic</option>
-<option>Realistic</option>
+<option value="Cinematic">Cinematic</option>
+<option value="Realistic">Realistic</option>
+<option value="2D animation">2D Animation</option>
+<option value="3D animation">3D Animation</option>
+<option value="Fantasy">Fantasy</option>
+<option value="Cartoon">Cartoon</option>
 </select>
 
+<div id="videoOptions">
 <div class="grid">
 <div>
-<label>Duration</label>
+<label id="durationLabel">Video Duration</label>
 <select id="duration">
-<option value="5">5 seconds</option>
-<option value="10">10 seconds</option>
-<option value="15">15 seconds</option>
-<option value="30">30 seconds</option>
-<option value="60">1 minute</option>
-<option value="120">2 minutes</option>
+<option value="5">5 Seconds</option>
+<option value="10">10 Seconds</option>
+<option value="12">12 Seconds</option>
+<option value="15">15 Seconds</option>
+<option value="30">30 Seconds</option>
+<option value="60">60 Seconds</option>
+<option value="120">120 Seconds</option>
 </select>
 </div>
 <div>
-<label>Aspect Ratio</label>
+<label id="ratioLabel">Aspect Ratio</label>
 <select id="ratio">
-<option>9:16</option>
-<option>16:9</option>
-<option>1:1</option>
-<option>4:5</option>
+<option value="9:16">9:16 - Shorts</option>
+<option value="16:9">16:9 - YouTube</option>
+<option value="1:1">1:1 - Square</option>
+<option value="4:3">4:3</option>
+<option value="3:4">3:4</option>
+<option value="21:9">21:9</option>
 </select>
 </div>
 </div>
-
-<label>Video Audio Language</label>
-<select id="audioLanguage">
-<option>Telugu</option>
-<option>English</option>
-</select>
-
-<label>Upload Image or Audio (if required)</label>
-<input type="file" id="upload" accept="image/*,audio/*">
+<p class="small" id="videoNote">
+15–120 సెకన్ల వీడియోలు చిన్న క్లిప్‌లుగా తయారవుతాయి. తర్వాత Browserలో కలపబడతాయి.
+</p>
+</div>
 
 <button id="generateButton" onclick="generate()">Generate</button>
-
-<p id="status">మీ Prompt రాసి Generate నొక్కండి.</p>
-<div id="resultArea"></div>
+<div id="status">మీ Prompt రాసి Generate నొక్కండి.</div>
+<div id="result"></div>
 </div>
 
 <div class="card">
-<h2>My Creations</h2>
-<p class="small">Generated files storage కనెక్షన్ తర్వాత ఇక్కడ చూపబడతాయి.</p>
-</div>
-
-<div class="card">
-<h2>Plans</h2>
-<p>Free Plan – 540p / 720p</p>
-<p>Premium Plan – ₹399</p>
-<p class="small">Payment మరియు subscription వ్యవస్థ ఇంకా కనెక్ట్ చేయలేదు.</p>
+<h3>RAVI AI STUDIO</h3>
+<p class="small" id="info">
+Text to Image మరియు Text to Video. పొడవైన వీడియోల తయారీకి అనేక API అభ్యర్థనలు అవసరం కావచ్చు.
+</p>
+<p class="small">
+గమనిక: వీడియో కలపడానికి Browserలో WebM Recording ఉపయోగిస్తాం. Agnes API ఖర్చులు వర్తిస్తాయి.
+</p>
 </div>
 </main>
 
 <footer>© 2026 RAVI AI STUDIO</footer>
 
 <script>
-const API_URL="https://ravi-ai-backend.ravikumarbravi7095.workers.dev";
+const API_URL =
+"https://ravi-ai-backend.ravikumarbravi7095.workers.dev";
+
+let busy = false;
+let language = "te";
+let finalVideoUrl = null;
+
+const $ = id => document.getElementById(id);
 
 function changeLanguage(){
- const english=document.getElementById("language").value==="en";
- document.getElementById("welcome").textContent=english
- ? "Welcome to your AI Creation Studio"
- : "మీ AI క్రియేషన్ స్టూడియోకి స్వాగతం";
- document.getElementById("prompt").placeholder=english
- ? "Describe the image or video you want..."
- : "మీకు కావలసిన ఇమేజ్ లేదా వీడియో వివరించండి...";
+ language = $("language").value;
+ const te = language === "te";
+
+ $("welcome").textContent = te
+  ? "మీ AI క్రియేషన్ స్టూడియోకి స్వాగతం"
+  : "Welcome to RAVI AI STUDIO";
+
+ $("modeLabel").textContent = te ? "జనరేషన్ విధానం" : "Generation Mode";
+ $("promptLabel").textContent = te ? "మీ Prompt రాయండి" : "Enter Your Prompt";
+ $("styleLabel").textContent = te ? "విజువల్ స్టైల్" : "Visual Style";
+ $("durationLabel").textContent = te ? "వీడియో నిడివి" : "Video Duration";
+ $("ratioLabel").textContent = te ? "వీడియో సైజు" : "Aspect Ratio";
+
+ $("videoNote").textContent = te
+  ? "15–120 సెకన్ల వీడియోలు చిన్న క్లిప్‌లుగా తయారవుతాయి. తర్వాత Browserలో కలపబడతాయి."
+  : "15–120 second videos are generated as short clips and then joined in your browser.";
+
+ $("info").textContent = te
+  ? "Text to Image మరియు Text to Video. పొడవైన వీడియోలకు అనేక API అభ్యర్థనలు అవసరం కావచ్చు."
+  : "Text to Image and Text to Video. Long videos require multiple API requests.";
+
+ $("generateButton").textContent = te ? "తయారు చేయండి" : "GENERATE";
+}
+
+function status(message){
+ $("status").textContent = message;
+}
+
+function setBusy(value){
+ busy = value;
+ $("generateButton").disabled = value;
+ if(value){
+  $("generateButton").textContent =
+   language === "te" ? "దయచేసి వేచి ఉండండి..." : "PLEASE WAIT...";
+ }else{
+  $("generateButton").textContent =
+   language === "te" ? "తయారు చేయండి" : "GENERATE";
+ }
+}
+
+async function readJson(response){
+ const raw = await response.text();
+ let data;
+
+ try{
+  data = JSON.parse(raw);
+ }catch{
+  throw new Error("Invalid server response. HTTP " + response.status);
+ }
+
+ if(!response.ok || data.success === false){
+  const message =
+   data.message ||
+   data.details?.message ||
+   data.error ||
+   "HTTP " + response.status;
+
+  throw new Error(
+   typeof message === "string" ? message : JSON.stringify(message)
+  );
+ }
+
+ return data;
+}
+
+function showDownload(url, filename, label){
+ const a = document.createElement("a");
+ a.href = url;
+ a.download = filename;
+ a.className = "download";
+ a.textContent = label;
+ $("result").appendChild(a);
+}
+
+function findImage(data){
+ const candidates = [
+  data.image,
+  data.data?.image,
+  data.data?.url,
+  data.result,
+  data.data?.result
+ ];
+
+ return candidates.find(x =>
+  typeof x === "string" &&
+  (x.startsWith("data:image/") || x.startsWith("https://"))
+ );
+}
+
+async function generateImage(prompt, style, ratio){
+ status(language === "te"
+  ? "AI ఇమేజ్ తయారవుతోంది..."
+  : "Generating AI image...");
+
+ const response = await fetch(API_URL + "/generate-image", {
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({
+   prompt:style + ", " + prompt,
+   aspect_ratio:ratio
+  })
+ });
+
+ const data = await readJson(response);
+ const imageData = findImage(data);
+
+ if(!imageData){
+  throw new Error("Image data was not returned by the server.");
+ }
+
+ const img = document.createElement("img");
+ img.src = imageData;
+ img.alt = "RAVI AI Image";
+
+ $("result").appendChild(img);
+ showDownload(imageData, "RAVI-AI-Image.png", "⬇ DOWNLOAD IMAGE");
+
+ status(language === "te"
+  ? "మీ AI ఇమేజ్ తయారీ పూర్తయింది!"
+  : "Your AI image is ready!");
+}
+
+/* Split requested duration into Agnes-compatible clips */
+function splitDuration(total){
+ const parts = [];
+ let remaining = total;
+
+ while(remaining > 0){
+  const part = Math.min(12, remaining);
+  if(part < 4){
+   const previous = parts.pop();
+   if(previous === undefined){
+    throw new Error("Unsupported clip duration.");
+   }
+   parts.push(previous - (4 - part));
+   parts.push(4);
+   remaining = 0;
+  }else{
+   parts.push(part);
+   remaining -= part;
+  }
+ }
+
+ return parts;
+}
+
+function extractVideoInfo(data){
+ const objects = [
+  data?.video,
+  data?.task,
+  data?.data?.video,
+  data?.data?.task,
+  data?.data,
+  data
+ ].filter(x => x && typeof x === "object");
+
+ let state = "";
+ let videoUrl = "";
+ let error = "";
+
+ for(const item of objects){
+  state = state ||
+   item.status ||
+   item.state ||
+   item.task_status ||
+   "";
+
+  videoUrl = videoUrl ||
+   item.video_url ||
+   item.url ||
+   item.output?.video_url ||
+   item.output?.url ||
+   item.result?.video_url ||
+   item.result?.url ||
+   "";
+
+  error = error ||
+   item.error ||
+   item.message ||
+   "";
+ }
+
+ if(Array.isArray(data?.data?.output)){
+  videoUrl = videoUrl || data.data.output.find(
+   x => typeof x === "string" && x.startsWith("http")
+  ) || "";
+ }
+
+ if(Array.isArray(data?.video?.output)){
+  videoUrl = videoUrl || data.video.output.find(
+   x => typeof x === "string" && x.startsWith("http")
+  ) || "";
+ }
+
+ return {
+  status:String(state).toLowerCase(),
+  url:videoUrl,
+  error
+ };
+}
+
+function extractVideoId(data){
+ return data.video_id ||
+  data.id ||
+  data.task?.video_id ||
+  data.task?.id ||
+  data.data?.video_id ||
+  data.data?.id ||
+  data.data?.task?.id ||
+  "";
+}
+
+async function createClip(prompt, seconds, ratio, index, total){
+ status(language === "te"
+  ? "క్లిప్ " + index + "/" + total + " అభ్యర్థన పంపుతున్నాము..."
+  : "Submitting clip " + index + "/" + total + "...");
+
+ const response = await fetch(API_URL + "/generate-video", {
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({
+   prompt:prompt,
+   seconds:seconds,
+   aspect_ratio:ratio
+  })
+ });
+
+ const data = await readJson(response);
+ const id = extractVideoId(data);
+
+ if(!id){
+  throw new Error("Video ID missing in Agnes response: " + JSON.stringify(data).slice(0,500));
+ }
+
+ return await waitForClip(id, index, total);
+}
+
+async function waitForClip(videoId, index, total){
+ for(let attempt=1; attempt<=120; attempt++){
+  await new Promise(resolve => setTimeout(resolve,5000));
+
+  const response = await fetch(
+   API_URL + "/video-status?video_id=" + encodeURIComponent(videoId)
+  );
+
+  const data = await readJson(response);
+  const info = extractVideoInfo(data.video ? {video:data.video} : data);
+
+  if(["completed","success","succeeded","done"].includes(info.status)){
+   if(!info.url){
+    throw new Error("Clip completed but video URL is missing.");
+   }
+   return info.url;
+  }
+
+  if(["failed","error","cancelled","canceled"].includes(info.status)){
+   throw new Error(
+    typeof info.error === "string" ? info.error : "Agnes video generation failed."
+   );
+  }
+
+  status(language === "te"
+   ? "క్లిప్ " + index + "/" + total +
+     " తయారవుతోంది...\nప్రయత్నం " + attempt + "/120"
+   : "Processing clip " + index + "/" + total +
+     "...\nCheck " + attempt + "/120");
+ }
+
+ throw new Error("Video processing timeout. Please try again later.");
+}
+
+async function generateClips(prompt, style, totalSeconds, ratio){
+ const durations = splitDuration(totalSeconds);
+ const urls = [];
+
+ for(let i=0; i<durations.length; i++){
+  const continuity =
+   "Create a continuous cinematic scene. This is clip " +
+   (i+1) + " of " + durations.length +
+   ". Keep the same main characters, clothing, location, lighting, visual style and camera direction consistent. " +
+   "Do not add titles, subtitles or captions. Scene description: ";
+
+  const clipPrompt = style + ". " + continuity + prompt;
+
+  const url = await createClip(
+   clipPrompt,
+   durations[i],
+   ratio,
+   i+1,
+   durations.length
+  );
+
+  urls.push(url);
+ }
+
+ return urls;
+}
+
+/* Browser-side WebM stitching */
+function chooseMimeType(){
+ const types = [
+  "video/webm;codecs=vp9,opus",
+  "video/webm;codecs=vp8,opus",
+  "video/webm"
+ ];
+
+ for(const type of types){
+  if(MediaRecorder.isTypeSupported(type)) return type;
+ }
+
+ throw new Error("ఈ Browserలో WebM Video Recording అందుబాటులో లేదు.");
+}
+
+function waitForEvent(element, eventName){
+ return new Promise((resolve,reject)=>{
+  const success = () => {
+   cleanup();
+   resolve();
+  };
+
+  const failure = () => {
+   cleanup();
+   reject(new Error("Video file could not be loaded."));
+  };
+
+  const cleanup = () => {
+   element.removeEventListener(eventName,success);
+   element.removeEventListener("error",failure);
+  };
+
+  element.addEventListener(eventName,success,{once:true});
+  element.addEventListener("error",failure,{once:true});
+ });
+}
+
+async function stitchVideos(urls, ratio){
+ if(!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){
+  throw new Error("మీ Browserలో Video Stitching సదుపాయం లేదు. Chromeలో ప్రయత్నించండి.");
+ }
+
+ const mimeType = chooseMimeType();
+ const dimensions = ratio.split(":").map(Number);
+ const portrait = dimensions[0] < dimensions[1];
+
+ const canvas = document.createElement("canvas");
+ canvas.width = portrait ? 720 : 1280;
+ canvas.height = portrait ? 1280 : 720;
+
+ const ctx = canvas.getContext("2d");
+ const canvasStream = canvas.captureStream(30);
+
+ const audioContext = new AudioContext();
+ const audioDestination = audioContext.createMediaStreamDestination();
+
+ const combinedStream = new MediaStream([
+  ...canvasStream.getVideoTracks(),
+  ...audioDestination.stream.getAudioTracks()
+ ]);
+
+ const chunks = [];
+ const recorder = new MediaRecorder(combinedStream,{mimeType});
+
+ recorder.ondataavailable = event => {
+  if(event.data && event.data.size > 0) chunks.push(event.data);
+ };
+
+ const stopped = new Promise((resolve,reject)=>{
+  recorder.onstop = resolve;
+  recorder.onerror = () => reject(new Error("Video recording failed."));
+ });
+
+ recorder.start(1000);
+
+ try{
+  await audioContext.resume();
+
+  for(let i=0;i<urls.length;i++){
+   status(language === "te"
+    ? "వీడియోలను కలుపుతున్నాము... క్లిప్ " + (i+1) + "/" + urls.length
+    : "Joining videos... Clip " + (i+1) + "/" + urls.length);
+
+   const video = document.createElement("video");
+   video.crossOrigin = "anonymous";
+   video.src = urls[i];
+   video.preload = "auto";
+   video.playsInline = true;
+
+   await waitForEvent(video,"loadedmetadata");
+
+   if(video.captureStream){
+    const source = audioContext.createMediaElementSource(video);
+    source.connect(audioDestination);
+   }
+
+   await video.play();
+
+   let firstFrame = true;
+
+   await new Promise((resolve,reject)=>{
+    function draw(){
+     if(video.error){
+      reject(new Error("Video could not be played. Check the video URL and CORS permission."));
+      return;
+     }
+
+     ctx.fillStyle = "#000";
+     ctx.fillRect(0,0,canvas.width,canvas.height);
+
+     const scale = Math.min(
+      canvas.width/video.videoWidth,
+      canvas.height/video.videoHeight
+     );
+
+     const width = video.videoWidth * scale;
+     const height = video.videoHeight * scale;
+     const x = (canvas.width-width)/2;
+     const y = (canvas.height-height)/2;
+
+     ctx.drawImage(video,x,y,width,height);
+
+     if(firstFrame){
+      firstFrame = false;
+      try{
+       canvas.toDataURL("image/png");
+      }catch(error){
+       reject(new Error("ఈ వీడియో URLలో CORS అనుమతి లేదు. Browserలో కలపలేము."));
+       return;
+      }
+     }
+
+     if(video.ended){
+      resolve();
+      return;
+     }
+
+     requestAnimationFrame(draw);
+    }
+
+    video.addEventListener("ended",resolve,{once:true});
+    requestAnimationFrame(draw);
+   });
+
+   video.pause();
+   video.removeAttribute("src");
+   video.load();
+  }
+
+  recorder.stop();
+  await stopped;
+
+  const blob = new Blob(chunks,{type:mimeType});
+  if(!blob.size) throw new Error("Final video file is empty.");
+
+  return URL.createObjectURL(blob);
+
+ }catch(error){
+  if(recorder.state !== "inactive") recorder.stop();
+  await stopped.catch(()=>{});
+  throw error;
+ }finally{
+  canvasStream.getTracks().forEach(track=>track.stop());
+  combinedStream.getTracks().forEach(track=>track.stop());
+  await audioContext.close();
+ }
+}
+
+async function generateVideo(prompt, style, seconds, ratio){
+ const parts = splitDuration(seconds);
+
+ status(language === "te"
+  ? "మొత్తం " + seconds + " సెకన్ల కోసం " + parts.length +
+    " క్లిప్‌లు తయారు చేస్తాము."
+  : "Generating " + parts.length + " clips for " + seconds + " seconds.");
+
+ const urls = await generateClips(prompt,style,seconds,ratio);
+
+ status(language === "te"
+  ? "అన్ని క్లిప్‌లు సిద్ధమయ్యాయి. ఇప్పుడు కలుపుతున్నాము..."
+  : "All clips are ready. Joining them now...");
+
+ const finalUrl = await stitchVideos(urls,ratio);
+
+ if(finalVideoUrl) URL.revokeObjectURL(finalVideoUrl);
+ finalVideoUrl = finalUrl;
+
+ const video = document.createElement("video");
+ video.src = finalUrl;
+ video.controls = true;
+ video.playsInline = true;
+
+ $("result").appendChild(video);
+
+ showDownload(finalUrl,"RAVI-AI-Video.webm","⬇ DOWNLOAD FINAL WEBM VIDEO");
+
+ status(language === "te"
+  ? "మీ వీడియో తయారీ పూర్తయింది!"
+  : "Your final video is ready!");
 }
 
 async function generate(){
- const status=document.getElementById("status");
- const button=document.getElementById("generateButton");
- const prompt=document.getElementById("prompt").value.trim();
- const mode=document.getElementById("mode").value;
- const style=document.getElementById("style").value;
- const result=document.getElementById("resultArea");
+ if(busy) return;
 
- result.innerHTML="";
-
+ const prompt = $("prompt").value.trim();
  if(!prompt){
-  status.textContent="దయచేసి Prompt రాయండి.";
+  status(language === "te" ? "దయచేసి Prompt రాయండి." : "Please enter a prompt.");
+  $("prompt").focus();
   return;
  }
 
- if(mode!=="Text to Image"){
-  status.textContent="ఈ Mode ఇంకా Backend‌కు కనెక్ట్ కాలేదు. ప్రస్తుతం Text to Image మాత్రమే అందుబాటులో ఉంది.";
-  return;
- }
+ const style = $("style").value;
+ const ratio = $("ratio").value;
 
- button.disabled=true;
- button.textContent="Generating...";
- status.textContent="AI Image తయారవుతోంది. దయచేసి వేచి ఉండండి...";
+ $("result").innerHTML = "";
+ setBusy(true);
 
  try{
-  const response=await fetch(API_URL+"/generate-image",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({prompt:style+", "+prompt})
-  });
-
-  const raw=await response.text();
-  let data;
-
-  try{
-   data=JSON.parse(raw);
-  }catch{
-   throw new Error("Backend సరైన JSON పంపలేదు. HTTP "+response.status+" : "+raw.slice(0,300));
+  if($("mode").value === "image"){
+   await generateImage(prompt,style,ratio);
+  }else{
+   const seconds = Number($("duration").value);
+   await generateVideo(prompt,style,seconds,ratio);
   }
-
-  if(!response.ok){
-   throw new Error("HTTP "+response.status+" : "+(data.details||data.error||raw.slice(0,300)));
-  }
-
-  if(data.success===false){
-   throw new Error(data.details||data.error||"Image generation failed");
-  }
-
-  let imageData=data.image||data.data?.image;
-
-  if(!imageData && data.result){
-   imageData=data.result;
-  }
-
-  if(!imageData){
-   throw new Error("Backend స్పందించింది, కానీ Image data కనిపించలేదు. Response: "+raw.slice(0,300));
-  }
-
-  if(typeof imageData==="string" && !imageData.startsWith("data:") && !imageData.startsWith("http")){
-   imageData="data:image/png;base64,"+imageData;
-  }
-
-  const img=document.createElement("img");
-  img.src=imageData;
-  img.alt="RAVI AI Generated Image";
-  img.onerror=()=>{
-   status.textContent="Image వచ్చింది, కానీ Browserలో తెరవలేకపోయింది. Backend Image Format పరిశీలించాలి.";
-  };
-  result.appendChild(img);
-const downloadButton = document.createElement("a");
-
-downloadButton.textContent = "⬇ DOWNLOAD IMAGE";
-downloadButton.href = imageData;
-downloadButton.download = "RAVI-AI-Image.png";
-
-downloadButton.style.display = "block";
-downloadButton.style.padding = "15px";
-downloadButton.style.marginTop = "15px";
-downloadButton.style.background = "#168bd1";
-downloadButton.style.color = "white";
-downloadButton.style.textAlign = "center";
-downloadButton.style.textDecoration = "none";
-downloadButton.style.borderRadius = "9px";
-downloadButton.style.fontWeight = "bold";
-
-result.appendChild(downloadButton);
-  status.textContent="మీ AI Image తయారీ పూర్తయింది!";
-
  }catch(error){
-  status.textContent="Backend Error:\n"+error.message;
+  console.error("RAVI AI error:",error);
+  status(
+   (language === "te" ? "లోపం: " : "Error: ") +
+   (error.message || "Unknown error")
+  );
  }finally{
-  button.disabled=false;
-  button.textContent="Generate";
+  setBusy(false);
  }
 }
+
+$("mode").addEventListener("change",()=>{
+ $("videoOptions").style.display =
+  $("mode").value === "video" ? "block" : "none";
+});
+
+$("videoOptions").style.display = "none";
+changeLanguage();
 </script>
 </body>
 </html>
