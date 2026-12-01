@@ -5,79 +5,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RAVI AI STUDIO</title>
-
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- background:#090d19;
- color:#fff;
- font-family:Arial,sans-serif;
-}
-header{
- padding:22px 15px;
- background:#111a2c;
- text-align:center;
- border-bottom:1px solid #293653;
-}
-h1{margin:0;color:#55c8ff}
-header p{color:#b9c6da}
-main{max-width:850px;margin:auto;padding:18px}
-.card{
- background:#141e31;
- padding:18px;
- border:1px solid #293b59;
- border-radius:15px;
- margin-bottom:18px;
-}
-h2{font-size:19px;margin-top:0}
-label{
- display:block;
- margin:14px 0 7px;
- color:#c8d8f0;
-}
-input,select,textarea{
- width:100%;
- padding:13px;
- border-radius:9px;
- border:1px solid #40516d;
- background:#0c1424;
- color:white;
- font-size:16px;
-}
-textarea{min-height:110px;resize:vertical}
-button{
- background:#168bd1;
- color:white;
- border:0;
- padding:14px 20px;
- border-radius:9px;
- font-size:16px;
- font-weight:bold;
- width:100%;
- margin-top:15px;
- cursor:pointer;
-}
-button:disabled{opacity:.6;cursor:wait}
-.small{color:#9fb0ca;font-size:13px;line-height:1.6}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#status{color:#ffd479;margin-top:12px;word-break:break-word}
-#resultArea{margin-top:18px}
-#resultArea img{width:100%;border-radius:12px}
-footer{text-align:center;padding:25px;color:#8495ad}
-@media(max-width:550px){
- main{padding:12px}
- .grid{grid-template-columns:1fr}
-}
+body{margin:0;background:#080d19;color:#fff;font-family:Arial,sans-serif}
+header{text-align:center;padding:24px 12px;background:#111c30;border-bottom:1px solid #30415f}
+h1{color:#51c8ff;margin:0}
+header p{color:#b7c8df}
+main{max-width:850px;margin:auto;padding:16px}
+.card{background:#141f33;border:1px solid #30415f;border-radius:15px;padding:18px;margin-bottom:18px}
+h2{font-size:20px}
+label{display:block;margin:15px 0 7px;color:#c8d8ef}
+input,select,textarea{width:100%;padding:13px;border-radius:9px;border:1px solid #435675;background:#0a1426;color:white;font-size:16px}
+textarea{min-height:115px;resize:vertical}
+button{width:100%;padding:15px;margin-top:16px;background:#168bd1;color:white;border:0;border-radius:9px;font-size:17px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#status{padding:12px;background:#0a1426;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere}
+#resultArea img{width:100%;border-radius:12px;margin-top:15px}
+.small{color:#a9bad1;font-size:13px;line-height:1.6}
+footer{text-align:center;padding:25px;color:#8294ad}
+@media(max-width:550px){.grid{grid-template-columns:1fr}main{padding:10px}}
 </style>
 </head>
-
 <body>
 
 <header>
 <h1>RAVI AI STUDIO</h1>
 <p>AI Video • Image • Audio Creation</p>
-
 <select id="language" onchange="changeLanguage()" style="max-width:180px">
 <option value="te">తెలుగు</option>
 <option value="en">English</option>
@@ -85,21 +39,20 @@ footer{text-align:center;padding:25px;color:#8495ad}
 </header>
 
 <main>
-
 <div class="card">
 <h2 id="welcome">మీ AI క్రియేషన్ స్టూడియోకి స్వాగతం</h2>
 
 <label>Generation Mode</label>
 <select id="mode">
-<option>Text to Video</option>
-<option>Text to Image</option>
-<option>Image to Video</option>
-<option>Text to Audio</option>
-<option>Audio to Video</option>
+<option value="Text to Image">Text to Image</option>
+<option value="Text to Video">Text to Video</option>
+<option value="Image to Video">Image to Video</option>
+<option value="Text to Audio">Text to Audio</option>
+<option value="Audio to Video">Audio to Video</option>
 </select>
 
 <label>మీ Prompt రాయండి</label>
-<textarea id="prompt" placeholder="మీకు కావలసిన వీడియో లేదా ఇమేజ్ గురించి వివరించండి..."></textarea>
+<textarea id="prompt" placeholder="మీకు కావలసిన ఇమేజ్ లేదా వీడియో వివరించండి..."></textarea>
 
 <label>Visual Style</label>
 <select id="style">
@@ -113,15 +66,14 @@ footer{text-align:center;padding:25px;color:#8495ad}
 <div>
 <label>Duration</label>
 <select id="duration">
-<option>5 seconds</option>
-<option>10 seconds</option>
-<option>15 seconds</option>
-<option>30 seconds</option>
-<option>1 minute</option>
-<option>2 minutes</option>
+<option value="5">5 seconds</option>
+<option value="10">10 seconds</option>
+<option value="15">15 seconds</option>
+<option value="30">30 seconds</option>
+<option value="60">1 minute</option>
+<option value="120">2 minutes</option>
 </select>
 </div>
-
 <div>
 <label>Aspect Ratio</label>
 <select id="ratio">
@@ -139,12 +91,10 @@ footer{text-align:center;padding:25px;color:#8495ad}
 <option>English</option>
 </select>
 
-<label>Upload Image or Audio</label>
+<label>Upload Image or Audio (if required)</label>
 <input type="file" id="upload" accept="image/*,audio/*">
 
-<button id="generateButton" onclick="generate()">
-Generate
-</button>
+<button id="generateButton" onclick="generate()">Generate</button>
 
 <p id="status">మీ Prompt రాసి Generate నొక్కండి.</p>
 <div id="resultArea"></div>
@@ -152,50 +102,41 @@ Generate
 
 <div class="card">
 <h2>My Creations</h2>
-<p class="small">
-మీరు జనరేట్ చేసిన ఫైళ్లను ఇక్కడ సేవ్ చేయడానికి
-Storage Backend కనెక్షన్ అవసరం.
-</p>
+<p class="small">Generated files storage కనెక్షన్ తర్వాత ఇక్కడ చూపబడతాయి.</p>
 </div>
 
 <div class="card">
 <h2>Plans</h2>
 <p>Free Plan – 540p / 720p</p>
 <p>Premium Plan – ₹399</p>
-<p class="small">
-Premium payment, subscription మరియు generation limits
-సురక్షితంగా కనెక్ట్ చేయాలి.
-</p>
+<p class="small">Payment మరియు subscription వ్యవస్థ ఇంకా కనెక్ట్ చేయలేదు.</p>
 </div>
-
 </main>
 
 <footer>© 2026 RAVI AI STUDIO</footer>
 
 <script>
-const API_URL =
-"https://ravi-ai-backend.ravikumarbravi7095.workers.dev";
+const API_URL="https://ravi-ai-backend.ravikumarbravi7095.workers.dev";
 
 function changeLanguage(){
- const en=document.getElementById("language").value==="en";
-
- document.getElementById("welcome").textContent =
- en ? "Welcome to your AI Creation Studio"
+ const english=document.getElementById("language").value==="en";
+ document.getElementById("welcome").textContent=english
+ ? "Welcome to your AI Creation Studio"
  : "మీ AI క్రియేషన్ స్టూడియోకి స్వాగతం";
-
- document.getElementById("prompt").placeholder =
- en ? "Describe the image or video you want..."
- : "మీకు కావలసిన వీడియో లేదా ఇమేజ్ గురించి వివరించండి...";
+ document.getElementById("prompt").placeholder=english
+ ? "Describe the image or video you want..."
+ : "మీకు కావలసిన ఇమేజ్ లేదా వీడియో వివరించండి...";
 }
 
 async function generate(){
-
  const status=document.getElementById("status");
  const button=document.getElementById("generateButton");
  const prompt=document.getElementById("prompt").value.trim();
  const mode=document.getElementById("mode").value;
  const style=document.getElementById("style").value;
- const resultArea=document.getElementById("resultArea");
+ const result=document.getElementById("resultArea");
+
+ result.innerHTML="";
 
  if(!prompt){
   status.textContent="దయచేసి Prompt రాయండి.";
@@ -203,61 +144,69 @@ async function generate(){
  }
 
  if(mode!=="Text to Image"){
-  status.textContent=
-  "ఈ Generation Mode కోసం Backend ఇంకా కనెక్ట్ చేయలేదు. ప్రస్తుతం Text to Image మాత్రమే పనిచేస్తుంది.";
+  status.textContent="ఈ Mode ఇంకా Backend‌కు కనెక్ట్ కాలేదు. ప్రస్తుతం Text to Image మాత్రమే అందుబాటులో ఉంది.";
   return;
  }
 
  button.disabled=true;
  button.textContent="Generating...";
- status.textContent="AI Image తయారవుతోంది... దయచేసి వేచి ఉండండి.";
- resultArea.innerHTML="";
+ status.textContent="AI Image తయారవుతోంది. దయచేసి వేచి ఉండండి...";
 
  try{
+  const response=await fetch(API_URL+"/generate-image",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({prompt:style+", "+prompt})
+  });
 
-  const response=await fetch(
-   API_URL+"/generate-image",
-   {
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({
-     prompt:style+", "+prompt
-    })
-   }
-  );
+  const raw=await response.text();
+  let data;
 
-  const data=await response.json();
-
-  if(!response.ok || !data.success){
-   throw new Error(
-    data.details || data.error || "Image generation failed"
-   );
+  try{
+   data=JSON.parse(raw);
+  }catch{
+   throw new Error("Backend సరైన JSON పంపలేదు. HTTP "+response.status+" : "+raw.slice(0,300));
   }
 
-  if(!data.image){
-   throw new Error("Backend image data పంపలేదు.");
+  if(!response.ok){
+   throw new Error("HTTP "+response.status+" : "+(data.details||data.error||raw.slice(0,300)));
+  }
+
+  if(data.success===false){
+   throw new Error(data.details||data.error||"Image generation failed");
+  }
+
+  let imageData=data.image||data.data?.image;
+
+  if(!imageData && data.result){
+   imageData=data.result;
+  }
+
+  if(!imageData){
+   throw new Error("Backend స్పందించింది, కానీ Image data కనిపించలేదు. Response: "+raw.slice(0,300));
+  }
+
+  if(typeof imageData==="string" && !imageData.startsWith("data:") && !imageData.startsWith("http")){
+   imageData="data:image/png;base64,"+imageData;
   }
 
   const img=document.createElement("img");
-  img.src=data.image;
-  img.alt="Generated AI Image";
+  img.src=imageData;
+  img.alt="RAVI AI Generated Image";
+  img.onerror=()=>{
+   status.textContent="Image వచ్చింది, కానీ Browserలో తెరవలేకపోయింది. Backend Image Format పరిశీలించాలి.";
+  };
+  result.appendChild(img);
 
-  resultArea.appendChild(img);
-
-  status.textContent="మీ AI Image విజయవంతంగా తయారైంది!";
+  status.textContent="మీ AI Image తయారీ పూర్తయింది!";
 
  }catch(error){
-
-  status.textContent="Error: "+error.message;
-
+  status.textContent="Backend Error:\n"+error.message;
  }finally{
-
   button.disabled=false;
   button.textContent="Generate";
-
  }
 }
 </script>
-
 </body>
 </html>
