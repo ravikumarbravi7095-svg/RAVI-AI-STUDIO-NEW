@@ -244,382 +244,74 @@ async function generateImage(prompt, style, ratio){
   : "Your AI image is ready!");
 }
 
-/* Split requested duration into Agnes-compatible clips */
-function splitDuration(total){
- const parts = [];
- let remaining = total;
 
- while(remaining > 0){
-  const part = Math.min(12, remaining);
-  if(part < 4){
-   const previous = parts.pop();
-   if(previous === undefined){
-    throw new Error("Unsupported clip duration.");
-   }
-   parts.push(previous - (4 - part));
-   parts.push(4);
-   remaining = 0;
-  }else{
-   parts.push(part);
-   remaining -= part;
-  }
- }
+async function generateVideo(prompt, style, seconds, ratio) {
+  status(language === "te"
+    ? "మీ AI వీడియో అభ్యర్థన పంపిస్తున్నాము..."
+    : "Sending AI video request...");
 
- return parts;
-}
-
-function extractVideoInfo(data){
- const objects = [
-  data?.video,
-  data?.task,
-  data?.data?.video,
-  data?.data?.task,
-  data?.data,
-  data
- ].filter(x => x && typeof x === "object");
-
- let state = "";
- let videoUrl = "";
- let error = "";
-
- for(const item of objects){
-  state = state ||
-   item.status ||
-   item.state ||
-   item.task_status ||
-   "";
-
-  videoUrl = videoUrl ||
-   item.video_url ||
-   item.url ||
-   item.output?.video_url ||
-   item.output?.url ||
-   item.result?.video_url ||
-   item.result?.url ||
-   "";
-
-  error = error ||
-   item.error ||
-   item.message ||
-   "";
- }
-
- if(Array.isArray(data?.data?.output)){
-  videoUrl = videoUrl || data.data.output.find(
-   x => typeof x === "string" && x.startsWith("http")
-  ) || "";
- }
-
- if(Array.isArray(data?.video?.output)){
-  videoUrl = videoUrl || data.video.output.find(
-   x => typeof x === "string" && x.startsWith("http")
-  ) || "";
- }
-
- return {
-  status:String(state).toLowerCase(),
-  url:videoUrl,
-  error
- };
-}
-
-function extractVideoId(data){
- return data.video_id ||
-  data.id ||
-  data.task?.video_id ||
-  data.task?.id ||
-  data.data?.video_id ||
-  data.data?.id ||
-  data.data?.task?.id ||
-  "";
-}
-
-async function createClip(prompt, seconds, ratio, index, total){
- status(language === "te"
-  ? "క్లిప్ " + index + "/" + total + " అభ్యర్థన పంపుతున్నాము..."
-  : "Submitting clip " + index + "/" + total + "...");
-
- const response = await fetch(API_URL + "/generate-video", {
-  method:"POST",
-  headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({
-   prompt:prompt,
-   seconds:seconds,
-   aspect_ratio:ratio
-  })
- });
-
- const data = await readJson(response);
- const id = extractVideoId(data);
-
- if(!id){
-  throw new Error("Video ID missing in Agnes response: " + JSON.stringify(data).slice(0,500));
- }
-
- return await waitForClip(id, index, total);
-}
-
-async function waitForClip(videoId, index, total){
- for(let attempt=1; attempt<=120; attempt++){
-  await new Promise(resolve => setTimeout(resolve,5000));
-
-  const response = await fetch(
-   API_URL + "/video-status?video_id=" + encodeURIComponent(videoId)
-  );
+  const response = await fetch(API_URL + "/generate-video", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      prompt: style + ", " + prompt
+    })
+  });
 
   const data = await readJson(response);
-  const info = extractVideoInfo(data.video ? {video:data.video} : data);
 
-  if(["completed","success","succeeded","done"].includes(info.status)){
-   if(!info.url){
-    throw new Error("Clip completed but video URL is missing.");
-   }
-   return info.url;
+  if (!data.job_id) {
+    throw new Error("Backend Job ID missing: " + JSON.stringify(data));
   }
 
-  if(["failed","error","cancelled","canceled"].includes(info.status)){
-   throw new Error(
-    typeof info.error === "string" ? info.error : "Agnes video generation failed."
-   );
-  }
+  const jobId = data.job_id;
 
-  status(language === "te"
-   ? "క్లిప్ " + index + "/" + total +
-     " తయారవుతోంది...\nప్రయత్నం " + attempt + "/120"
-   : "Processing clip " + index + "/" + total +
-     "...\nCheck " + attempt + "/120");
- }
+  for (let attempt = 1; attempt <= 120; attempt++) {
+    const statusResponse = await fetch(
+      API_URL + "/video-status/" + encodeURIComponent(jobId)
+    );
 
- throw new Error("Video processing timeout. Please try again later.");
-}
+    const job = await readJson(statusResponse);
 
-async function generateClips(prompt, style, totalSeconds, ratio){
- const durations = splitDuration(totalSeconds);
- const urls = [];
+    if (job.status === "completed") {
+      const videoUrl =
+        API_URL + "/video-download/" + encodeURIComponent(jobId);
 
- for(let i=0; i<durations.length; i++){
-  const continuity =
-   "Create a continuous cinematic scene. This is clip " +
-   (i+1) + " of " + durations.length +
-   ". Keep the same main characters, clothing, location, lighting, visual style and camera direction consistent. " +
-   "Do not add titles, subtitles or captions. Scene description: ";
+      const video = document.createElement("video");
+      video.src = videoUrl;
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = "metadata";
 
-  const clipPrompt = style + ". " + continuity + prompt;
+      $("result").appendChild(video);
 
-  const url = await createClip(
-   clipPrompt,
-   durations[i],
-   ratio,
-   i+1,
-   durations.length
-  );
+      showDownload(
+        videoUrl,
+        "RAVI-AI-VIDEO.mp4",
+        "⬇ DOWNLOAD VIDEO"
+      );
 
-  urls.push(url);
- }
+      status(language === "te"
+        ? "మీ AI వీడియో తయారీ పూర్తయింది!"
+        : "Your AI video is ready!");
 
- return urls;
-}
-
-/* Browser-side WebM stitching */
-function chooseMimeType(){
- const types = [
-  "video/webm;codecs=vp9,opus",
-  "video/webm;codecs=vp8,opus",
-  "video/webm"
- ];
-
- for(const type of types){
-  if(MediaRecorder.isTypeSupported(type)) return type;
- }
-
- throw new Error("ఈ Browserలో WebM Video Recording అందుబాటులో లేదు.");
-}
-
-function waitForEvent(element, eventName){
- return new Promise((resolve,reject)=>{
-  const success = () => {
-   cleanup();
-   resolve();
-  };
-
-  const failure = () => {
-   cleanup();
-   reject(new Error("Video file could not be loaded."));
-  };
-
-  const cleanup = () => {
-   element.removeEventListener(eventName,success);
-   element.removeEventListener("error",failure);
-  };
-
-  element.addEventListener(eventName,success,{once:true});
-  element.addEventListener("error",failure,{once:true});
- });
-}
-
-async function stitchVideos(urls, ratio){
- if(!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){
-  throw new Error("మీ Browserలో Video Stitching సదుపాయం లేదు. Chromeలో ప్రయత్నించండి.");
- }
-
- const mimeType = chooseMimeType();
- const dimensions = ratio.split(":").map(Number);
- const portrait = dimensions[0] < dimensions[1];
-
- const canvas = document.createElement("canvas");
- canvas.width = portrait ? 720 : 1280;
- canvas.height = portrait ? 1280 : 720;
-
- const ctx = canvas.getContext("2d");
- const canvasStream = canvas.captureStream(30);
-
- const audioContext = new AudioContext();
- const audioDestination = audioContext.createMediaStreamDestination();
-
- const combinedStream = new MediaStream([
-  ...canvasStream.getVideoTracks(),
-  ...audioDestination.stream.getAudioTracks()
- ]);
-
- const chunks = [];
- const recorder = new MediaRecorder(combinedStream,{mimeType});
-
- recorder.ondataavailable = event => {
-  if(event.data && event.data.size > 0) chunks.push(event.data);
- };
-
- const stopped = new Promise((resolve,reject)=>{
-  recorder.onstop = resolve;
-  recorder.onerror = () => reject(new Error("Video recording failed."));
- });
-
- recorder.start(1000);
-
- try{
-  await audioContext.resume();
-
-  for(let i=0;i<urls.length;i++){
-   status(language === "te"
-    ? "వీడియోలను కలుపుతున్నాము... క్లిప్ " + (i+1) + "/" + urls.length
-    : "Joining videos... Clip " + (i+1) + "/" + urls.length);
-
-   const video = document.createElement("video");
-   video.crossOrigin = "anonymous";
-   video.src = urls[i];
-   video.preload = "auto";
-   video.playsInline = true;
-
-   await waitForEvent(video,"loadedmetadata");
-
-   if(video.captureStream){
-    const source = audioContext.createMediaElementSource(video);
-    source.connect(audioDestination);
-   }
-
-   await video.play();
-
-   let firstFrame = true;
-
-   await new Promise((resolve,reject)=>{
-    function draw(){
-     if(video.error){
-      reject(new Error("Video could not be played. Check the video URL and CORS permission."));
       return;
-     }
-
-     ctx.fillStyle = "#000";
-     ctx.fillRect(0,0,canvas.width,canvas.height);
-
-     const scale = Math.min(
-      canvas.width/video.videoWidth,
-      canvas.height/video.videoHeight
-     );
-
-     const width = video.videoWidth * scale;
-     const height = video.videoHeight * scale;
-     const x = (canvas.width-width)/2;
-     const y = (canvas.height-height)/2;
-
-     ctx.drawImage(video,x,y,width,height);
-
-     if(firstFrame){
-      firstFrame = false;
-      try{
-       canvas.toDataURL("image/png");
-      }catch(error){
-       reject(new Error("ఈ వీడియో URLలో CORS అనుమతి లేదు. Browserలో కలపలేము."));
-       return;
-      }
-     }
-
-     if(video.ended){
-      resolve();
-      return;
-     }
-
-     requestAnimationFrame(draw);
     }
 
-    video.addEventListener("ended",resolve,{once:true});
-    requestAnimationFrame(draw);
-   });
+    if (job.status === "failed") {
+      throw new Error(job.error || "Video generation failed.");
+    }
 
-   video.pause();
-   video.removeAttribute("src");
-   video.load();
+    status(language === "te"
+      ? "వీడియో తయారవుతోంది... " + attempt + "/120"
+      : "Video processing... " + attempt + "/120");
+
+    await new Promise(resolve => setTimeout(resolve, 10000));
   }
 
-  recorder.stop();
-  await stopped;
-
-  const blob = new Blob(chunks,{type:mimeType});
-  if(!blob.size) throw new Error("Final video file is empty.");
-
-  return URL.createObjectURL(blob);
-
- }catch(error){
-  if(recorder.state !== "inactive") recorder.stop();
-  await stopped.catch(()=>{});
-  throw error;
- }finally{
-  canvasStream.getTracks().forEach(track=>track.stop());
-  combinedStream.getTracks().forEach(track=>track.stop());
-  await audioContext.close();
- }
+  throw new Error("Video generation is taking longer than expected.");
 }
 
-async function generateVideo(prompt, style, seconds, ratio){
- const parts = splitDuration(seconds);
-
- status(language === "te"
-  ? "మొత్తం " + seconds + " సెకన్ల కోసం " + parts.length +
-    " క్లిప్‌లు తయారు చేస్తాము."
-  : "Generating " + parts.length + " clips for " + seconds + " seconds.");
-
- const urls = await generateClips(prompt,style,seconds,ratio);
-
- status(language === "te"
-  ? "అన్ని క్లిప్‌లు సిద్ధమయ్యాయి. ఇప్పుడు కలుపుతున్నాము..."
-  : "All clips are ready. Joining them now...");
-
- const finalUrl = await stitchVideos(urls,ratio);
-
- if(finalVideoUrl) URL.revokeObjectURL(finalVideoUrl);
- finalVideoUrl = finalUrl;
-
- const video = document.createElement("video");
- video.src = finalUrl;
- video.controls = true;
- video.playsInline = true;
-
- $("result").appendChild(video);
-
- showDownload(finalUrl,"RAVI-AI-Video.webm","⬇ DOWNLOAD FINAL WEBM VIDEO");
-
- status(language === "te"
-  ? "మీ వీడియో తయారీ పూర్తయింది!"
-  : "Your final video is ready!");
-}
 
 async function generate(){
  if(busy) return;
