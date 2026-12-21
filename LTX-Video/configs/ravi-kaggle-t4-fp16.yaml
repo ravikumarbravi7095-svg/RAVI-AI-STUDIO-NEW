@@ -1,0 +1,36 @@
+pipeline_type: multi-scale
+checkpoint_path: /kaggle/input/datasets/ravikumarbravi/ravi-ai-ltx-video-assets/ltxv-2b-0.9.8-distilled.safetensors
+downscale_factor: 0.6666666
+spatial_upscaler_model_path: /kaggle/input/datasets/ravikumarbravi/ravi-ai-ltx-video-assets/ltxv-spatial-upscaler-0.9.8.safetensors
+stg_mode: attention_values
+decode_timestep: 0.05
+decode_noise_scale: 0.025
+text_encoder_model_name_or_path: /kaggle/input/datasets/ravikumarbravi/ravi-ai-t5-text-encoder
+precision: float16
+sampler: from_checkpoint
+prompt_enhancement_words_threshold: 0
+stochastic_sampling: false
+first_pass:
+  timesteps:
+  - 1.0
+  - 0.9937
+  - 0.9875
+  - 0.9812
+  - 0.975
+  - 0.9094
+  - 0.725
+  guidance_scale: 1
+  stg_scale: 0
+  rescaling_scale: 1
+  skip_block_list:
+  - 42
+second_pass:
+  timesteps:
+  - 0.9094
+  - 0.725
+  - 0.4219
+  guidance_scale: 1
+  stg_scale: 0
+  rescaling_scale: 1
+  skip_block_list:
+  - 42
