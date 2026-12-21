@@ -130,6 +130,20 @@ def generate_video(
 ):
     verify_api_key(x_api_key)
 
+    # Do not queue video jobs when CUDA GPU is unavailable.
+    try:
+        import torch
+        if not torch.cuda.is_available():
+            raise HTTPException(
+                status_code=503,
+                detail="Video generation is temporarily unavailable: GPU is not available."
+            )
+    except ImportError:
+        raise HTTPException(
+            status_code=503,
+            detail="Video generation is temporarily unavailable: PyTorch is unavailable."
+        )
+
     if request.aspect_ratio not in {"9:16", "16:9", "1:1", "4:5"}:
         raise HTTPException(status_code=422, detail="Unsupported aspect ratio")
 
