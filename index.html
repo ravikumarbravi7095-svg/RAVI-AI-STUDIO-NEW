@@ -26,6 +26,52 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .small{color:#a9bad1;font-size:13px;line-height:1.6}
 footer{text-align:center;padding:25px;color:#8294ad}
 @media(max-width:550px){.grid{grid-template-columns:1fr}main{padding:8px}.card{padding:15px}}
+
+#storyboardSection .sb-scene{
+  background:#0a1426;
+  border:1px solid #435675;
+  border-radius:10px;
+  padding:14px;
+  margin:12px 0;
+}
+#storyboardSection .sb-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:10px;
+}
+#storyboardSection .sb-actions button{
+  padding:10px 13px;
+  font-size:14px;
+}
+#storyboardSection .sb-secondary{
+  background:#354966;
+}
+#storyboardSection .sb-danger{
+  background:#a73548;
+}
+#storyboardSection .sb-scene textarea{
+  min-height:85px;
+}
+#storyboardSection .sb-status{
+  color:#8fd6ff;
+  margin-top:8px;
+  overflow-wrap:anywhere;
+}
+#storyboardSection .sb-video{
+  width:100%;
+  margin-top:12px;
+  border-radius:10px;
+  background:#000;
+}
+#storyboardSection .sb-item{
+  padding:12px;
+  margin:8px 0;
+  background:#0a1426;
+  border-radius:9px;
+  border:1px solid #435675;
+}
+
 </style>
 </head>
 <body>
@@ -97,6 +143,56 @@ footer{text-align:center;padding:25px;color:#8294ad}
 <div id="status">మీ Prompt రాసి Generate నొక్కండి.</div>
 <div id="result"></div>
 </div>
+
+
+<div class="card" id="storyboardSection">
+
+  <h2>🎬 Storyboard Studio</h2>
+  <p class="small">
+    Create your story, add scenes, edit prompts and generate scene videos.
+  </p>
+
+  <label for="sbTitle">Storyboard Title</label>
+  <input id="sbTitle" maxlength="200"
+         placeholder="Enter your story title">
+
+  <h3>Scenes</h3>
+  <div id="sbDraftScenes"></div>
+
+  <div class="sb-actions">
+    <button type="button" class="sb-secondary"
+            onclick="sbAddDraftScene()">
+      + Add Scene
+    </button>
+    <button type="button"
+            onclick="sbCreate()">
+      Create Storyboard
+    </button>
+  </div>
+
+  <div id="sbCreateStatus" class="sb-status"></div>
+
+  <hr style="border-color:#30415f;margin:22px 0">
+
+  <div class="sb-actions">
+    <h3 style="flex:1">My Storyboards</h3>
+    <button type="button" class="sb-secondary"
+            onclick="sbLoadList()">
+      Refresh
+    </button>
+  </div>
+
+  <div id="sbList"></div>
+
+  <div id="sbEditor" style="display:none;margin-top:20px">
+    <hr style="border-color:#30415f">
+    <h3 id="sbEditorTitle">Storyboard Scenes</h3>
+    <div id="sbScenes"></div>
+    <div id="sbEditorStatus" class="sb-status"></div>
+  </div>
+
+</div>
+
 
 <div class="card">
 <h3>RAVI AI STUDIO</h3>
@@ -356,6 +452,376 @@ $("mode").addEventListener("change",()=>{
 
 $("videoOptions").style.display = "none";
 changeLanguage();
+
+
+// ======================================
+// RAVI AI STUDIO - STORYBOARD FRONTEND
+// ======================================
+
+let sbDraftCount = 0;
+let sbCurrent = null;
+let sbBusy = false;
+
+function sbEscape(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[ch]);
+}
+
+async function sbRequest(path, options = {}) {
+  const response = await fetch(API_URL + path, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
+  });
+
+  const data = await readJson(response);
+
+  if (!response.ok) {
+    throw new Error(data.detail || "Storyboard API error: " + response.status);
+  }
+
+  return data;
+}
+
+function sbAddDraftScene() {
+  sbDraftCount++;
+
+  const id = "sbDraft" + sbDraftCount;
+  const container = document.createElement("div");
+
+  container.className = "sb-scene";
+  container.id = id;
+
+  container.innerHTML = `
+    <h4>Scene ${sbDraftCount}</h4>
+
+    <label>Scene Prompt</label>
+    <textarea class="sb-draft-prompt"
+      placeholder="Describe this scene in detail..."></textarea>
+
+    <div class="grid">
+      <div>
+        <label>Duration</label>
+        <select class="sb-draft-duration">
+          <option value="5">5 Seconds</option>
+          <option value="10">10 Seconds</option>
+        </select>
+      </div>
+      <div>
+        <label>Aspect Ratio</label>
+        <select class="sb-draft-ratio">
+          <option value="9:16">9:16</option>
+          <option value="16:9">16:9</option>
+          <option value="1:1">1:1</option>
+          <option value="4:5">4:5</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sb-actions">
+      <button type="button" class="sb-danger"
+        onclick="document.getElementById('${id}').remove()">
+        Remove Scene
+      </button>
+    </div>
+  `;
+
+  document.getElementById("sbDraftScenes").appendChild(container);
+}
+
+async function sbCreate() {
+  if (sbBusy) return;
+
+  const title = document.getElementById("sbTitle").value.trim();
+  const cards = [
+    ...document.querySelectorAll("#sbDraftScenes .sb-scene")
+  ];
+
+  const scenes = cards.map(card => ({
+    prompt: card.querySelector(".sb-draft-prompt").value.trim(),
+    duration: Number(card.querySelector(".sb-draft-duration").value),
+    aspect_ratio: card.querySelector(".sb-draft-ratio").value
+  }));
+
+  if (!title) {
+    document.getElementById("sbCreateStatus").textContent =
+      "Please enter a storyboard title.";
+    return;
+  }
+
+  if (!scenes.length || scenes.some(s => s.prompt.length < 3)) {
+    document.getElementById("sbCreateStatus").textContent =
+      "Add at least one scene with a prompt of 3 or more characters.";
+    return;
+  }
+
+  sbBusy = true;
+  document.getElementById("sbCreateStatus").textContent =
+    "Creating storyboard...";
+
+  try {
+    const result = await sbRequest("/storyboards", {
+      method: "POST",
+      body: JSON.stringify({title, scenes})
+    });
+
+    document.getElementById("sbCreateStatus").textContent =
+      "Storyboard created successfully!";
+
+    document.getElementById("sbTitle").value = "";
+    document.getElementById("sbDraftScenes").innerHTML = "";
+    sbDraftCount = 0;
+
+    await sbLoadList();
+
+    if (result.storyboard_id) {
+      await sbOpen(result.storyboard_id);
+    }
+
+  } catch (error) {
+    document.getElementById("sbCreateStatus").textContent =
+      "Error: " + error.message;
+  } finally {
+    sbBusy = false;
+  }
+}
+
+async function sbLoadList() {
+  const list = document.getElementById("sbList");
+  list.textContent = "Loading storyboards...";
+
+  try {
+    const data = await sbRequest("/storyboards");
+    const items = Array.isArray(data) ? data : (data.storyboards || []);
+
+    if (!items.length) {
+      list.textContent = "No storyboards created yet.";
+      return;
+    }
+
+    list.innerHTML = items.map(item => `
+      <div class="sb-item">
+        <strong>${sbEscape(item.title)}</strong>
+        <p class="small">
+          Scenes: ${(item.scenes || []).length}
+          | Status: ${sbEscape(item.status)}
+        </p>
+        <button type="button"
+          onclick="sbOpen('${sbEscape(item.storyboard_id)}')">
+          Open Storyboard
+        </button>
+      </div>
+    `).join("");
+
+  } catch (error) {
+    list.textContent = "Error: " + error.message;
+  }
+}
+
+async function sbOpen(id) {
+  try {
+    const data = await sbRequest(
+      "/storyboards/" + encodeURIComponent(id)
+    );
+
+    sbCurrent = data;
+    sbRender();
+
+  } catch (error) {
+    document.getElementById("sbEditorStatus").textContent =
+      "Error: " + error.message;
+  }
+}
+
+function sbRender() {
+  if (!sbCurrent) return;
+
+  document.getElementById("sbEditor").style.display = "block";
+  document.getElementById("sbEditorTitle").textContent =
+    sbCurrent.title;
+
+  const container = document.getElementById("sbScenes");
+  const scenes = sbCurrent.scenes || [];
+
+  container.innerHTML = scenes.map((scene, index) => `
+    <div class="sb-scene" data-scene-id="${sbEscape(scene.scene_id)}">
+
+      <h4>Scene ${scene.scene_number || index + 1}</h4>
+
+      <label>Prompt</label>
+      <textarea id="sbPrompt_${sbEscape(scene.scene_id)}">${sbEscape(scene.prompt)}</textarea>
+
+      <div class="grid">
+        <div>
+          <label>Duration</label>
+          <select id="sbDuration_${sbEscape(scene.scene_id)}">
+            <option value="5" ${scene.duration === 5 ? "selected" : ""}>5 Seconds</option>
+            <option value="10" ${scene.duration === 10 ? "selected" : ""}>10 Seconds</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Aspect Ratio</label>
+          <select id="sbRatio_${sbEscape(scene.scene_id)}">
+            ${["9:16","16:9","1:1","4:5"].map(r =>
+              `<option value="${r}" ${scene.aspect_ratio === r ? "selected" : ""}>${r}</option>`
+            ).join("")}
+          </select>
+        </div>
+      </div>
+
+      <p class="sb-status">
+        Status: ${sbEscape(scene.status)}
+        ${scene.error ? " | " + sbEscape(scene.error) : ""}
+      </p>
+
+      <div class="sb-actions">
+        <button type="button" class="sb-secondary"
+          onclick="sbMove(${index},-1)" ${index === 0 ? "disabled" : ""}>
+          ↑ Move Up
+        </button>
+
+        <button type="button" class="sb-secondary"
+          onclick="sbMove(${index},1)"
+          ${index === scenes.length - 1 ? "disabled" : ""}>
+          ↓ Move Down
+        </button>
+
+        <button type="button"
+          onclick="sbSaveScene('${sbEscape(scene.scene_id)}')">
+          Save Changes
+        </button>
+
+        <button type="button"
+          onclick="sbGenerate('${sbEscape(scene.scene_id)}')">
+          Generate Video
+        </button>
+      </div>
+
+      ${scene.video_file && scene.status === "completed" ? `
+        <a class="download"
+          href="${API_URL}/video-download/${encodeURIComponent(scene.video_job_id)}"
+          target="_blank" rel="noopener">
+          Download Scene Video
+        </a>
+      ` : ""}
+
+    </div>
+  `).join("");
+
+  document.getElementById("sbEditorStatus").textContent =
+    "Storyboard loaded.";
+}
+
+async function sbSaveScene(sceneId) {
+  try {
+    const prompt = document.getElementById("sbPrompt_" + sceneId).value.trim();
+    const duration = Number(document.getElementById("sbDuration_" + sceneId).value);
+    const aspect_ratio = document.getElementById("sbRatio_" + sceneId).value;
+
+    await sbRequest(
+      "/storyboards/" + encodeURIComponent(sbCurrent.storyboard_id) +
+      "/scenes/" + encodeURIComponent(sceneId),
+      {
+        method: "PATCH",
+        body: JSON.stringify({prompt, duration, aspect_ratio})
+      }
+    );
+
+    document.getElementById("sbEditorStatus").textContent =
+      "Scene changes saved.";
+
+    await sbOpen(sbCurrent.storyboard_id);
+
+  } catch (error) {
+    document.getElementById("sbEditorStatus").textContent =
+      "Save failed: " + error.message;
+  }
+}
+
+async function sbMove(index, direction) {
+  const scenes = [...(sbCurrent.scenes || [])];
+  const target = index + direction;
+
+  if (target < 0 || target >= scenes.length) return;
+
+  [scenes[index], scenes[target]] = [scenes[target], scenes[index]];
+
+  try {
+    await sbRequest(
+      "/storyboards/" + encodeURIComponent(sbCurrent.storyboard_id) +
+      "/scenes/reorder",
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          scene_ids: scenes.map(s => s.scene_id)
+        })
+      }
+    );
+
+    await sbOpen(sbCurrent.storyboard_id);
+
+  } catch (error) {
+    document.getElementById("sbEditorStatus").textContent =
+      "Reorder failed: " + error.message;
+  }
+}
+
+async function sbGenerate(sceneId) {
+  if (!confirm("Generate video for this scene?")) return;
+
+  const status = document.getElementById("sbEditorStatus");
+  status.textContent = "Starting scene generation...";
+
+  try {
+    const result = await sbRequest(
+      "/storyboards/" + encodeURIComponent(sbCurrent.storyboard_id) +
+      "/scenes/" + encodeURIComponent(sceneId) + "/generate",
+      {method: "POST", body: JSON.stringify({})}
+    );
+
+    status.textContent = "Scene generation started. Job: " + result.job_id;
+
+    for (let attempt = 1; attempt <= 120; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 10000));
+
+      const job = await sbRequest(
+        "/video-status/" + encodeURIComponent(result.job_id)
+      );
+
+      status.textContent =
+        "Scene processing... " + attempt + "/120 | " + job.status;
+
+      if (job.status === "completed") {
+        status.textContent = "Scene video completed!";
+        await sbOpen(sbCurrent.storyboard_id);
+        return;
+      }
+
+      if (["failed", "cancelled"].includes(job.status)) {
+        throw new Error(job.error || "Scene generation failed.");
+      }
+    }
+
+    throw new Error("Generation is taking longer than expected.");
+
+  } catch (error) {
+    status.textContent = "Generation error: " + error.message;
+    await sbOpen(sbCurrent.storyboard_id);
+  }
+}
+
+// Start with one empty draft scene.
+sbAddDraftScene();
+
+
 </script>
 </body>
 </html>
