@@ -498,12 +498,12 @@ def infer(config: InferenceConfig):
     precision = pipeline_config["precision"]
     text_encoder_model_name_or_path = pipeline_config["text_encoder_model_name_or_path"]
     sampler = pipeline_config.get("sampler", None)
-    prompt_enhancer_image_caption_model_name_or_path = pipeline_config[
+    prompt_enhancer_image_caption_model_name_or_path = pipeline_config.get(
         "prompt_enhancer_image_caption_model_name_or_path"
-    ]
-    prompt_enhancer_llm_model_name_or_path = pipeline_config[
+    )
+    prompt_enhancer_llm_model_name_or_path = pipeline_config.get(
         "prompt_enhancer_llm_model_name_or_path"
-    ]
+    )
 
     pipeline = create_ltx_video_pipeline(
         ckpt_path=ltxv_model_path,
