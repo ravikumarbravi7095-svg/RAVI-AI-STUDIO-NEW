@@ -24,6 +24,7 @@ LTX_ROOT = Path(os.getenv(
 LTX_CONFIG = LTX_ROOT / "configs/ravi-kaggle-t4-fp16.yaml"
 JOBS = {}
 LTX_JOB_LOCK = Lock()
+JOBS_LOCK = Lock()
 QUEUE_TIMEOUT_SECONDS = 120
 PROCESSING_TIMEOUT_SECONDS = 1200
 
@@ -71,12 +72,23 @@ def generate_image(request: ImageRequest, x_api_key: Optional[str] = Header(defa
     raise HTTPException(status_code=503, detail="Image generation engine is not connected yet")
 
 
+def update_job_if_status(job_id: str, expected_status: str, updates: dict):
+    with JOBS_LOCK:
+        job = JOBS.get(job_id)
+        if not job or job.get("status") != expected_status:
+            return False
+        job.update(updates)
+        return True
+
+
 def _run_ltx_video_job(job_id: str, request: VideoRequest):
-    JOBS[job_id].update({
+    started = update_job_if_status(job_id, "queued", {
         "status": "processing",
         "started_at": utc_now(),
         "started_monotonic": time.monotonic(),
     })
+    if not started:
+        return
 
     try:
         if not LTX_ROOT.is_dir() or not LTX_CONFIG.is_file():
@@ -117,14 +129,14 @@ def _run_ltx_video_job(job_id: str, request: VideoRequest):
         if not output_file.is_file():
             raise RuntimeError("Generated video file not found")
 
-        JOBS[job_id].update({
+        update_job_if_status(job_id, "processing", {
             "status": "completed",
             "file": str(output_file),
             "finished_at": utc_now(),
         })
 
     except Exception as exc:
-        JOBS[job_id].update({
+        update_job_if_status(job_id, "processing", {
             "status": "failed",
             "error": str(exc)[:1000],
             "finished_at": utc_now(),
@@ -182,47 +194,47 @@ def generate_video(
 def video_status(job_id: str, x_api_key: Optional[str] = Header(default=None)):
     verify_api_key(x_api_key)
 
-    job = JOBS.get(job_id)
-    if not job:
-        raise HTTPException(status_code=404, detail="Job not found")
+    with JOBS_LOCK:
+        job = JOBS.get(job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found")
 
-    # Detect jobs that remain queued or processing beyond their limits.
-    now = time.monotonic()
+        now = time.monotonic()
 
-    if job["status"] == "queued":
-        elapsed = now - job.get("created_monotonic", now)
-        if elapsed > QUEUE_TIMEOUT_SECONDS:
-            job.update({
-                "status": "failed",
-                "error": "Job queue timeout",
-                "finished_at": utc_now(),
-            })
+        if job["status"] == "queued":
+            elapsed = now - job.get("created_monotonic", now)
+            if elapsed > QUEUE_TIMEOUT_SECONDS:
+                job.update({
+                    "status": "failed",
+                    "error": "Job queue timeout",
+                    "finished_at": utc_now(),
+                })
 
-    elif job["status"] == "processing":
-        elapsed = now - job.get("started_monotonic", now)
-        if elapsed > PROCESSING_TIMEOUT_SECONDS:
-            job.update({
-                "status": "failed",
-                "error": "Video generation processing timeout",
-                "finished_at": utc_now(),
-            })
+        elif job["status"] == "processing":
+            elapsed = now - job.get("started_monotonic", now)
+            if elapsed > PROCESSING_TIMEOUT_SECONDS:
+                job.update({
+                    "status": "failed",
+                    "error": "Video generation processing timeout",
+                    "finished_at": utc_now(),
+                })
 
-    result = {
-        "job_id": job_id,
-        "status": job["status"],
-        "created_at": job.get("created_at"),
-    }
+        result = {
+            "job_id": job_id,
+            "status": job["status"],
+            "created_at": job.get("created_at"),
+        }
 
-    if job.get("started_at"):
-        result["started_at"] = job["started_at"]
+        if job.get("started_at"):
+            result["started_at"] = job["started_at"]
 
-    if job.get("finished_at"):
-        result["finished_at"] = job["finished_at"]
+        if job.get("finished_at"):
+            result["finished_at"] = job["finished_at"]
 
-    if job["status"] == "completed":
-        result["download_url"] = f"/video-download/{job_id}"
-    elif job["status"] == "failed":
-        result["error"] = job.get("error", "Generation failed")
+        if job["status"] == "completed":
+            result["download_url"] = f"/video-download/{job_id}"
+        elif job["status"] == "failed":
+            result["error"] = job.get("error", "Generation failed")
 
     return result
 
