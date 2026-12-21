@@ -254,7 +254,7 @@ def create_ltx_video_pipeline(
 
     transformer = transformer.to(device)
     vae = vae.to(device)
-    text_encoder = text_encoder.to(device)
+    text_encoder = text_encoder.to("cpu")
 
     if enhance_prompt:
         prompt_enhancer_image_caption_model = AutoModelForCausalLM.from_pretrained(
@@ -277,7 +277,7 @@ def create_ltx_video_pipeline(
         prompt_enhancer_llm_tokenizer = None
 
     vae = vae.to(torch.bfloat16)
-    text_encoder = text_encoder.to(torch.bfloat16)
+    text_encoder = text_encoder.to(torch.float16)
 
     # Use submodels for the pipeline
     submodel_dict = {
