@@ -3,7 +3,7 @@ import secrets
 import sys
 import uuid
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Literal
 from threading import Lock
 
 from fastapi import FastAPI, Header, HTTPException, BackgroundTasks
@@ -34,12 +34,12 @@ app.add_middleware(
 
 class ImageRequest(BaseModel):
     prompt: str = Field(min_length=3, max_length=4000)
-    aspect_ratio: str = "9:16"
+    aspect_ratio: Literal["9:16", "16:9", "1:1", "4:5"] = "9:16"
 
 class VideoRequest(BaseModel):
     prompt: str = Field(min_length=3, max_length=4000)
     duration: int = Field(default=5, ge=5, le=10)
-    aspect_ratio: str = "9:16"
+    aspect_ratio: Literal["9:16", "16:9", "1:1", "4:5"] = "9:16"
 
 def verify_api_key(value: Optional[str]):
     if not API_KEY:
