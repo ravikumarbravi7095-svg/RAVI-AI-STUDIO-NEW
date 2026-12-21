@@ -254,7 +254,9 @@ async function generateVideo(prompt, style, seconds, ratio) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      prompt: style + ", " + prompt
+      prompt: style + ", " + prompt,
+      duration: Number(seconds),
+      aspect_ratio: ratio
     })
   });
 

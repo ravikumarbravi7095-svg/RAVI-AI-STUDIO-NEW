@@ -15,6 +15,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from backend.storyboard_models import (
+    StoryboardCreate, Storyboard, Scene, SceneUpdate, SceneReorder
+)
+from backend.storyboard_store import (
+    save_storyboard, get_storyboard,
+    list_storyboards, delete_storyboard, update_scene, reorder_scenes,
+    sync_storyboard_status
+)
+
+
 APP_NAME = "RAVI AI STUDIO"
 API_KEY = os.getenv("RAVI_API_KEY", "").strip()
 OUTPUT_DIR = Path(os.getenv("RAVI_OUTPUT_DIR", "/kaggle/working/ravi_outputs"))
@@ -62,6 +72,140 @@ def verify_api_key(value: Optional[str]):
         raise HTTPException(status_code=503, detail="Backend API key is not configured")
     if not value or not secrets.compare_digest(value, API_KEY):
         raise HTTPException(status_code=401, detail="Invalid API key")
+
+
+
+# ========== STORYBOARD API INTEGRATION ==========
+
+@app.post("/storyboards")
+def create_storyboard(
+    request: StoryboardCreate,
+    x_api_key: Optional[str] = Header(default=None)
+):
+    verify_api_key(x_api_key)
+
+    scenes = [
+        Scene(
+            scene_number=index,
+            prompt=item.prompt,
+            duration=item.duration,
+            aspect_ratio=item.aspect_ratio
+        )
+        for index, item in enumerate(request.scenes, start=1)
+    ]
+
+    storyboard = Storyboard(
+        title=request.title,
+        scenes=scenes
+    )
+
+    return save_storyboard(storyboard)
+
+
+@app.get("/storyboards")
+def get_all_storyboards(
+    x_api_key: Optional[str] = Header(default=None)
+):
+    verify_api_key(x_api_key)
+    return list_storyboards()
+
+
+@app.get("/storyboards/{storyboard_id}")
+def get_one_storyboard(
+    storyboard_id: str,
+    x_api_key: Optional[str] = Header(default=None)
+):
+    verify_api_key(x_api_key)
+
+    storyboard = get_storyboard(storyboard_id)
+    if storyboard is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Storyboard not found"
+        )
+
+    return storyboard
+
+
+@app.delete("/storyboards/{storyboard_id}")
+def remove_storyboard(
+    storyboard_id: str,
+    x_api_key: Optional[str] = Header(default=None)
+):
+    verify_api_key(x_api_key)
+
+    deleted = delete_storyboard(storyboard_id)
+    if not deleted:
+        raise HTTPException(
+            status_code=404,
+            detail="Storyboard not found"
+        )
+
+    return {
+        "status": "deleted",
+        "storyboard_id": storyboard_id
+    }
+
+# ========== END STORYBOARD API INTEGRATION ==========
+
+
+
+
+# ========== SCENE EDITING API INTEGRATION ==========
+
+@app.patch("/storyboards/{storyboard_id}/scenes/{scene_id}")
+def edit_storyboard_scene(
+    storyboard_id: str,
+    scene_id: str,
+    request: SceneUpdate,
+    x_api_key: Optional[str] = Header(default=None)
+):
+    verify_api_key(x_api_key)
+
+    try:
+        result = update_scene(
+            storyboard_id,
+            scene_id,
+            request.model_dump(exclude_unset=True)
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Storyboard or scene not found"
+        )
+
+    return result
+
+
+@app.put("/storyboards/{storyboard_id}/scenes/reorder")
+def reorder_storyboard_scenes(
+    storyboard_id: str,
+    request: SceneReorder,
+    x_api_key: Optional[str] = Header(default=None)
+):
+    verify_api_key(x_api_key)
+
+    try:
+        result = reorder_scenes(
+            storyboard_id,
+            request.scene_ids
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Storyboard not found"
+        )
+
+    return result
+
+# ========== END SCENE EDITING API INTEGRATION ==========
+
 
 @app.get("/health")
 def health():
@@ -207,6 +351,42 @@ def start_video_worker(job_id: str, request: VideoRequest):
 
 
 
+
+def sync_storyboard_scene_job(job_id: str):
+    """Synchronize a video job result with its storyboard scene."""
+
+    with JOBS_LOCK:
+        job = JOBS.get(job_id)
+        if not job:
+            return False
+
+        storyboard_id = job.get("storyboard_id")
+        scene_id = job.get("scene_id")
+        status = job.get("status")
+
+        if not storyboard_id or not scene_id:
+            return False
+
+        updates = {"status": status}
+
+        if status == "completed":
+            updates["video_file"] = job.get("file")
+        elif status in ("failed", "cancelled"):
+            updates["error"] = job.get(
+                "error",
+                "Video generation cancelled" if status == "cancelled"
+                else "Video generation failed"
+            )
+
+    updated_scene = update_scene(storyboard_id, scene_id, updates)
+
+    if updated_scene is None:
+        return False
+
+    sync_storyboard_status(storyboard_id)
+    return True
+
+
 def collect_video_worker_result(job_id: str):
     """Collect worker results and clean up exited worker resources."""
     result_queue = JOB_RESULT_QUEUES.get(job_id)
@@ -259,6 +439,9 @@ def collect_video_worker_result(job_id: str):
                         "finished_at": utc_now(),
                     })
 
+        # Synchronize completed or failed video job with its storyboard scene.
+        sync_storyboard_scene_job(job_id)
+
         if process is not None:
             process.join(timeout=1)
 
@@ -278,6 +461,7 @@ def collect_video_worker_result(job_id: str):
                     "finished_at": utc_now(),
                 })
 
+        sync_storyboard_scene_job(job_id)
         cleanup_video_worker_resources(job_id)
         return True
 
@@ -357,6 +541,106 @@ def run_ltx_video_job(job_id: str, request: VideoRequest):
         _run_ltx_video_job(job_id, request)
 
 
+
+
+@app.post("/storyboards/{storyboard_id}/scenes/{scene_id}/generate")
+def generate_storyboard_scene(
+    storyboard_id: str,
+    scene_id: str,
+    x_api_key: Optional[str] = Header(default=None)
+):
+    verify_api_key(x_api_key)
+
+    try:
+        import torch
+        if not torch.cuda.is_available():
+            raise HTTPException(
+                status_code=503,
+                detail="Video generation is temporarily unavailable: GPU is not available."
+            )
+    except ImportError:
+        raise HTTPException(
+            status_code=503,
+            detail="PyTorch is unavailable."
+        )
+
+    storyboard = get_storyboard(storyboard_id)
+
+    if storyboard is None:
+        raise HTTPException(status_code=404, detail="Storyboard not found")
+
+    scenes = storyboard.get("scenes", [])
+
+    scene = next(
+        (item for item in scenes if item.get("scene_id") == scene_id),
+        None
+    )
+
+    if scene is None:
+        raise HTTPException(status_code=404, detail="Scene not found")
+
+    if scene.get("status") in ("queued", "processing"):
+        raise HTTPException(
+            status_code=409,
+            detail="Scene already has an active generation"
+        )
+
+    job_id = str(uuid.uuid4())
+
+    request = VideoRequest(
+        prompt=scene["prompt"],
+        duration=scene["duration"],
+        aspect_ratio=scene["aspect_ratio"]
+    )
+
+    with JOBS_LOCK:
+        JOBS[job_id] = {
+            "status": "queued",
+            "created_at": utc_now(),
+            "created_monotonic": time.monotonic(),
+            "storyboard_id": storyboard_id,
+            "scene_id": scene_id,
+        }
+
+    update_scene(
+        storyboard_id,
+        scene_id,
+        {
+            "status": "queued",
+            "video_job_id": job_id,
+            "video_file": None,
+            "error": None,
+        }
+    )
+
+    try:
+        process_pid = start_video_worker(job_id, request)
+        sync_storyboard_scene_job(job_id)
+    except Exception as exc:
+        with JOBS_LOCK:
+            JOBS[job_id].update({
+                "status": "failed",
+                "error": str(exc)[:1000],
+                "finished_at": utc_now(),
+            })
+
+        sync_storyboard_scene_job(job_id)
+
+        raise HTTPException(
+            status_code=503,
+            detail=f"Unable to start scene video worker: {str(exc)[:300]}"
+        )
+
+    return {
+        "storyboard_id": storyboard_id,
+        "scene_id": scene_id,
+        "job_id": job_id,
+        "status": "processing",
+        "worker_pid": process_pid,
+        "message": "Scene video generation worker started"
+    }
+
+
 @app.post("/generate-video")
 def generate_video(
     request: VideoRequest,
@@ -412,6 +696,7 @@ def video_status(job_id: str, x_api_key: Optional[str] = Header(default=None)):
     collect_video_worker_result(job_id)
 
     should_stop_worker = False
+    should_sync_storyboard = False
 
     with JOBS_LOCK:
         job = JOBS.get(job_id)
@@ -428,6 +713,7 @@ def video_status(job_id: str, x_api_key: Optional[str] = Header(default=None)):
                     "error": "Job queue timeout",
                     "finished_at": utc_now(),
                 })
+                should_sync_storyboard = True
 
         elif job["status"] == "processing":
             elapsed = now - job.get("started_monotonic", now)
@@ -438,6 +724,7 @@ def video_status(job_id: str, x_api_key: Optional[str] = Header(default=None)):
                     "finished_at": utc_now(),
                 })
                 should_stop_worker = True
+                should_sync_storyboard = True
 
         result = {
             "job_id": job_id,
@@ -456,7 +743,10 @@ def video_status(job_id: str, x_api_key: Optional[str] = Header(default=None)):
         elif job["status"] == "failed":
             result["error"] = job.get("error", "Generation failed")
 
-    # Stop outside the job lock to avoid blocking other status requests.
+    # Synchronize storyboard and stop worker outside the job lock.
+    if should_sync_storyboard:
+        sync_storyboard_scene_job(job_id)
+
     if should_stop_worker:
         stop_video_worker(job_id)
 
@@ -488,6 +778,9 @@ def cancel_video(
             "error": "Cancelled by user",
             "finished_at": utc_now(),
         })
+
+    # Synchronize the storyboard scene before stopping the worker.
+    sync_storyboard_scene_job(job_id)
 
     # Terminate the worker outside the job lock.
     stop_result = stop_video_worker(job_id)

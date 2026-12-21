@@ -1,0 +1,66 @@
+{
+  "41e2c79a-f19c-4866-8525-76ba2d9111c4": {
+    "storyboard_id": "41e2c79a-f19c-4866-8525-76ba2d9111c4",
+    "title": "Scene Video Integration Test",
+    "scenes": [
+      {
+        "scene_id": "c1e35a7a-98e3-47bd-a69b-7edddd510504",
+        "scene_number": 1,
+        "prompt": "A cinematic mountain sunrise",
+        "duration": 5,
+        "aspect_ratio": "16:9",
+        "status": "draft",
+        "video_file": null,
+        "error": null
+      }
+    ],
+    "status": "draft"
+  },
+  "6c3fb148-b6b0-45a1-8df0-4c8d58496921": {
+    "storyboard_id": "6c3fb148-b6b0-45a1-8df0-4c8d58496921",
+    "title": "Scene Cancellation Test",
+    "scenes": [
+      {
+        "scene_id": "818f5d91-3efe-46bb-89fe-3817e59a3096",
+        "scene_number": 1,
+        "prompt": "A cinematic ocean sunset",
+        "duration": 5,
+        "aspect_ratio": "16:9",
+        "status": "cancelled",
+        "video_job_id": null,
+        "video_file": null,
+        "error": null
+      }
+    ],
+    "status": "draft"
+  },
+  "d00dbe95-2458-425c-9269-7bc58896f631": {
+    "storyboard_id": "d00dbe95-2458-425c-9269-7bc58896f631",
+    "title": "Storyboard Status Test",
+    "scenes": [
+      {
+        "scene_id": "16875954-865b-4d45-8411-29a6d070c291",
+        "scene_number": 1,
+        "prompt": "First test scene",
+        "duration": 5,
+        "aspect_ratio": "9:16",
+        "status": "completed",
+        "video_job_id": null,
+        "video_file": null,
+        "error": null
+      },
+      {
+        "scene_id": "50d644eb-ffe0-44d4-a6b9-f5e4a78f3632",
+        "scene_number": 2,
+        "prompt": "Second test scene",
+        "duration": 5,
+        "aspect_ratio": "9:16",
+        "status": "completed",
+        "video_job_id": null,
+        "video_file": null,
+        "error": null
+      }
+    ],
+    "status": "draft"
+  }
+}
