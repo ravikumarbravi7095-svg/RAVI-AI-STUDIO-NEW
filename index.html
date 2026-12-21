@@ -473,7 +473,11 @@ function sbEscape(value) {
 }
 
 async function sbRequest(path, options = {}) {
-  const response = await fetch(API_URL + path, {
+  const requestURL = API_URL + path;
+
+  console.log("[RAVI AI API REQUEST]", options.method || "GET", requestURL);
+
+  const response = await fetch(requestURL, {
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -483,8 +487,14 @@ async function sbRequest(path, options = {}) {
 
   const data = await readJson(response);
 
+  console.log("[RAVI AI API RESPONSE]", response.status, requestURL, data);
+
   if (!response.ok) {
-    throw new Error(data.detail || "Storyboard API error: " + response.status);
+    throw new Error(
+      "HTTP " + response.status +
+      " | URL: " + requestURL +
+      " | " + (data.detail || "Storyboard API error")
+    );
   }
 
   return data;
