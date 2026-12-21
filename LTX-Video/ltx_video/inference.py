@@ -296,6 +296,11 @@ def create_ltx_video_pipeline(
 
     pipeline = LTXVideoPipeline(**submodel_dict)
     pipeline = pipeline.to(device)
+
+    # Keep the large T5 text encoder on CPU to save GPU memory.
+    if pipeline.text_encoder is not None:
+        pipeline.text_encoder = pipeline.text_encoder.to("cpu")
+
     return pipeline
 
 
