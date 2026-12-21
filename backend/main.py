@@ -4,6 +4,7 @@ import sys
 import uuid
 from pathlib import Path
 from typing import Optional
+from threading import Lock
 
 from fastapi import FastAPI, Header, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,6 +21,7 @@ LTX_ROOT = Path(os.getenv(
 ))
 LTX_CONFIG = LTX_ROOT / "configs/ravi-kaggle-t4-fp16.yaml"
 JOBS = {}
+LTX_JOB_LOCK = Lock()
 
 app = FastAPI(title=APP_NAME, version="1.0.0")
 
@@ -52,7 +54,7 @@ def health():
         "status": "healthy",
         "api": "online",
         "image_engine": "not_connected",
-        "video_engine": "not_connected"
+        "video_engine": "configured" if LTX_ROOT.is_dir() and LTX_CONFIG.is_file() else "unavailable"
     }
 
 @app.post("/generate-image")
@@ -61,7 +63,7 @@ def generate_image(request: ImageRequest, x_api_key: Optional[str] = Header(defa
     raise HTTPException(status_code=503, detail="Image generation engine is not connected yet")
 
 
-def run_ltx_video_job(job_id: str, request: VideoRequest):
+def _run_ltx_video_job(job_id: str, request: VideoRequest):
     JOBS[job_id]["status"] = "processing"
 
     try:
@@ -87,7 +89,7 @@ def run_ltx_video_job(job_id: str, request: VideoRequest):
             pipeline_config=str(LTX_CONFIG),
             height=height,
             width=width,
-            num_frames=request.duration * 8,
+            num_frames=request.duration * 8 + 1,
             frame_rate=8,
             offload_to_cpu=False,
         )
@@ -113,6 +115,11 @@ def run_ltx_video_job(job_id: str, request: VideoRequest):
             "status": "failed",
             "error": str(exc)[:1000],
         })
+
+
+def run_ltx_video_job(job_id: str, request: VideoRequest):
+    with LTX_JOB_LOCK:
+        _run_ltx_video_job(job_id, request)
 
 
 @app.post("/generate-video")
