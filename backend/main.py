@@ -2,6 +2,8 @@ import os
 import secrets
 import sys
 import uuid
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional, Literal
 from threading import Lock
@@ -22,6 +24,8 @@ LTX_ROOT = Path(os.getenv(
 LTX_CONFIG = LTX_ROOT / "configs/ravi-kaggle-t4-fp16.yaml"
 JOBS = {}
 LTX_JOB_LOCK = Lock()
+QUEUE_TIMEOUT_SECONDS = 120
+PROCESSING_TIMEOUT_SECONDS = 1200
 
 app = FastAPI(title=APP_NAME, version="1.0.0")
 
@@ -40,6 +44,10 @@ class VideoRequest(BaseModel):
     prompt: str = Field(min_length=3, max_length=4000)
     duration: int = Field(default=5, ge=5, le=10)
     aspect_ratio: Literal["9:16", "16:9", "1:1", "4:5"] = "9:16"
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat()
+
 
 def verify_api_key(value: Optional[str]):
     if not API_KEY:
@@ -64,7 +72,11 @@ def generate_image(request: ImageRequest, x_api_key: Optional[str] = Header(defa
 
 
 def _run_ltx_video_job(job_id: str, request: VideoRequest):
-    JOBS[job_id]["status"] = "processing"
+    JOBS[job_id].update({
+        "status": "processing",
+        "started_at": utc_now(),
+        "started_monotonic": time.monotonic(),
+    })
 
     try:
         if not LTX_ROOT.is_dir() or not LTX_CONFIG.is_file():
@@ -108,12 +120,14 @@ def _run_ltx_video_job(job_id: str, request: VideoRequest):
         JOBS[job_id].update({
             "status": "completed",
             "file": str(output_file),
+            "finished_at": utc_now(),
         })
 
     except Exception as exc:
         JOBS[job_id].update({
             "status": "failed",
             "error": str(exc)[:1000],
+            "finished_at": utc_now(),
         })
 
 
@@ -148,7 +162,11 @@ def generate_video(
         raise HTTPException(status_code=422, detail="Unsupported aspect ratio")
 
     job_id = str(uuid.uuid4())
-    JOBS[job_id] = {"status": "queued"}
+    JOBS[job_id] = {
+        "status": "queued",
+        "created_at": utc_now(),
+        "created_monotonic": time.monotonic(),
+    }
 
     background_tasks.add_task(run_ltx_video_job, job_id, request)
 
@@ -168,7 +186,38 @@ def video_status(job_id: str, x_api_key: Optional[str] = Header(default=None)):
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
-    result = {"job_id": job_id, "status": job["status"]}
+    # Detect jobs that remain queued or processing beyond their limits.
+    now = time.monotonic()
+
+    if job["status"] == "queued":
+        elapsed = now - job.get("created_monotonic", now)
+        if elapsed > QUEUE_TIMEOUT_SECONDS:
+            job.update({
+                "status": "failed",
+                "error": "Job queue timeout",
+                "finished_at": utc_now(),
+            })
+
+    elif job["status"] == "processing":
+        elapsed = now - job.get("started_monotonic", now)
+        if elapsed > PROCESSING_TIMEOUT_SECONDS:
+            job.update({
+                "status": "failed",
+                "error": "Video generation processing timeout",
+                "finished_at": utc_now(),
+            })
+
+    result = {
+        "job_id": job_id,
+        "status": job["status"],
+        "created_at": job.get("created_at"),
+    }
+
+    if job.get("started_at"):
+        result["started_at"] = job["started_at"]
+
+    if job.get("finished_at"):
+        result["finished_at"] = job["finished_at"]
 
     if job["status"] == "completed":
         result["download_url"] = f"/video-download/{job_id}"
