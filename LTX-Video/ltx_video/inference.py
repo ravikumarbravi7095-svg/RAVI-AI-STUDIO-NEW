@@ -276,7 +276,7 @@ def create_ltx_video_pipeline(
         prompt_enhancer_llm_model = None
         prompt_enhancer_llm_tokenizer = None
 
-    vae = vae.to(torch.bfloat16)
+    vae = vae.to(torch.float16)
     text_encoder = text_encoder.to(torch.float16)
 
     # Use submodels for the pipeline
