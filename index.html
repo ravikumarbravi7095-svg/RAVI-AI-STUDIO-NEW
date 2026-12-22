@@ -744,7 +744,16 @@ function sbRender() {
           ondrop="sbTimelineDrop(event, '${sbEscape(scene.scene_id)}')"
         >
           <strong>Scene ${scene.scene_number || index + 1}</strong>
-          <small>${effectiveDuration.toFixed(1)} seconds</small>
+          <select
+            class="sb-timeline-duration"
+            aria-label="Scene duration"
+            onclick="event.stopPropagation()"
+            onchange="sbTimelineDurationChange(event, '${sbEscape(scene.scene_id)}')"
+          >
+            <option value="5" ${Number(scene.duration) === 5 ? "selected" : ""}>5 sec</option>
+            <option value="10" ${Number(scene.duration) === 10 ? "selected" : ""}>10 sec</option>
+          </select>
+          <small>${effectiveDuration.toFixed(1)} sec total</small>
         </div>
       `;
     }).join("");
@@ -917,6 +926,57 @@ function sbSelectTimelineScene(sceneId) {
       behavior: "smooth",
       block: "center"
     });
+  }
+}
+
+async function sbTimelineDurationChange(event, sceneId) {
+  event.stopPropagation();
+
+  const newDuration = Number(event.target.value);
+  const scene = (sbCurrent.scenes || []).find(
+    item => item.scene_id === sceneId
+  );
+
+  if (!scene || ![5, 10].includes(newDuration)) return;
+
+  const oldStart = Number(scene.trim_start ?? 0);
+  const oldEnd = scene.trim_end == null
+    ? newDuration
+    : Number(scene.trim_end);
+
+  const trimStart = Math.min(oldStart, newDuration - 0.1);
+  const trimEnd = Math.max(
+    trimStart + 0.1,
+    Math.min(oldEnd, newDuration)
+  );
+
+  try {
+    document.getElementById("sbEditorStatus").textContent =
+      "Saving scene duration...";
+
+    await sbRequest(
+      "/storyboards/" + encodeURIComponent(sbCurrent.storyboard_id) +
+      "/scenes/" + encodeURIComponent(sceneId),
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          duration: newDuration,
+          trim_start: trimStart,
+          trim_end: trimEnd
+        })
+      }
+    );
+
+    document.getElementById("sbEditorStatus").textContent =
+      "Scene duration saved.";
+
+    await sbOpen(sbCurrent.storyboard_id);
+
+  } catch (error) {
+    document.getElementById("sbEditorStatus").textContent =
+      "Duration update failed: " + error.message;
+
+    await sbOpen(sbCurrent.storyboard_id);
   }
 }
 
