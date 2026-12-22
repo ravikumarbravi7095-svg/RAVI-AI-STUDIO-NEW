@@ -530,6 +530,15 @@ main.ravi-main {
 <option value="Cartoon">Cartoon</option>
 </select>
 
+<div id="imageQualityOptions">
+<label for="imageQuality">Image Quality</label>
+<select id="imageQuality">
+<option value="720P">720P</option>
+<option value="1080P">1080P</option>
+<option value="4K">4K</option>
+</select>
+</div>
+
 <div id="videoOptions">
 <div class="grid">
 <div>
@@ -742,7 +751,7 @@ function findImage(data){
  );
 }
 
-async function generateImage(prompt, style, ratio){
+async function generateImage(prompt, style, ratio, quality){
  status(language === "te"
   ? "AI ఇమేజ్ తయారవుతోంది..."
   : "Generating AI image...");
@@ -752,7 +761,8 @@ async function generateImage(prompt, style, ratio){
   headers:{"Content-Type":"application/json"},
   body:JSON.stringify({
    prompt:style + ", " + prompt,
-   aspect_ratio:ratio
+   aspect_ratio:ratio,
+   quality:quality
   })
  });
 
@@ -899,7 +909,8 @@ async function generate(){
 
  try{
   if($("mode").value === "image"){
-   await generateImage(prompt,style,ratio);
+   const quality = $("imageQuality").value;
+   await generateImage(prompt,style,ratio,quality);
   }else{
    const seconds = Number($("duration").value);
    await generateVideo(prompt,style,seconds,ratio);
@@ -916,11 +927,13 @@ async function generate(){
 }
 
 $("mode").addEventListener("change",()=>{
- $("videoOptions").style.display =
-  $("mode").value === "video" ? "block" : "none";
+ const isVideo = $("mode").value === "video";
+ $("videoOptions").style.display = isVideo ? "block" : "none";
+ $("imageQualityOptions").style.display = isVideo ? "none" : "block";
 });
 
 $("videoOptions").style.display = "none";
+$("imageQualityOptions").style.display = "block";
 changeLanguage();
 
 
