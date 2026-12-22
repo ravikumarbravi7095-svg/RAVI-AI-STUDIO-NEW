@@ -892,6 +892,12 @@ function sbSelectTimelineScene(sceneId) {
   cards.forEach(card => {
     const selected = card.dataset.sceneId === sceneId;
     card.classList.toggle("sb-scene-selected", selected);
+
+    if (selected) {
+      card.setAttribute("aria-current", "true");
+    } else {
+      card.removeAttribute("aria-current");
+    }
   });
 
   const timelineCards = document.querySelectorAll(".sb-timeline-scene");
@@ -899,6 +905,7 @@ function sbSelectTimelineScene(sceneId) {
   timelineCards.forEach(card => {
     const selected = card.dataset.sceneId === sceneId;
     card.classList.toggle("sb-timeline-selected", selected);
+    card.setAttribute("aria-pressed", selected ? "true" : "false");
   });
 
   const target = document.querySelector(
@@ -908,7 +915,7 @@ function sbSelectTimelineScene(sceneId) {
   if (target) {
     target.scrollIntoView({
       behavior: "smooth",
-      block: "nearest"
+      block: "center"
     });
   }
 }
