@@ -107,6 +107,15 @@ footer{text-align:center;padding:25px;color:#8294ad}
 }
 </style>
 
+
+<style>
+.sb-scene-selected,
+.sb-timeline-selected {
+  outline: 2px solid #3987ff;
+  outline-offset: 2px;
+}
+</style>
+
 </head>
 <body>
 
@@ -729,6 +738,7 @@ function sbRender() {
           class="sb-timeline-scene"
           draggable="true"
           data-scene-id="${sbEscape(scene.scene_id)}"
+          onclick="sbSelectTimelineScene('${sbEscape(scene.scene_id)}')"
           ondragstart="sbTimelineDragStart(event, '${sbEscape(scene.scene_id)}')"
           ondragover="sbTimelineDragOver(event)"
           ondrop="sbTimelineDrop(event, '${sbEscape(scene.scene_id)}')"
@@ -833,6 +843,10 @@ function sbRender() {
     </div>
   `).join("");
 
+  if (scenes.length > 0) {
+    sbSelectTimelineScene(scenes[0].scene_id);
+  }
+
   document.getElementById("sbEditorStatus").textContent =
     "Storyboard loaded.";
 }
@@ -870,6 +884,34 @@ async function sbSaveScene(sceneId) {
 
 
 let sbDraggedSceneId = null;
+
+
+function sbSelectTimelineScene(sceneId) {
+  const cards = document.querySelectorAll(".sb-scene");
+
+  cards.forEach(card => {
+    const selected = card.dataset.sceneId === sceneId;
+    card.classList.toggle("sb-scene-selected", selected);
+  });
+
+  const timelineCards = document.querySelectorAll(".sb-timeline-scene");
+
+  timelineCards.forEach(card => {
+    const selected = card.dataset.sceneId === sceneId;
+    card.classList.toggle("sb-timeline-selected", selected);
+  });
+
+  const target = document.querySelector(
+    '.sb-scene[data-scene-id="' + CSS.escape(sceneId) + '"]'
+  );
+
+  if (target) {
+    target.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest"
+    });
+  }
+}
 
 function sbTimelineDragStart(event, sceneId) {
   sbDraggedSceneId = sceneId;
