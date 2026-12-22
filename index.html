@@ -73,6 +73,40 @@ footer{text-align:center;padding:25px;color:#8294ad}
 }
 
 </style>
+
+<style>
+.sb-timeline-panel {
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid #7775;
+  border-radius: 12px;
+}
+.sb-timeline {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 12px 2px;
+}
+.sb-timeline-scene {
+  flex: 0 0 150px;
+  min-height: 72px;
+  padding: 12px;
+  border: 1px solid #8888;
+  border-radius: 9px;
+  cursor: grab;
+}
+.sb-timeline-scene:active {
+  cursor: grabbing;
+}
+.sb-timeline-scene strong {
+  display: block;
+  margin-bottom: 6px;
+}
+.sb-timeline-scene small {
+  opacity: .75;
+}
+</style>
+
 </head>
 <body>
 
@@ -187,6 +221,17 @@ footer{text-align:center;padding:25px;color:#8294ad}
   <div id="sbEditor" style="display:none;margin-top:20px">
     <hr style="border-color:#30415f">
     <h3 id="sbEditorTitle">Storyboard Scenes</h3>
+
+    <section id="sbTimelinePanel" class="sb-timeline-panel">
+      <h3>Timeline Editor</h3>
+      <p id="sbTimelineTotal" class="sb-timeline-total">
+        Total Duration: 0 seconds
+      </p>
+      <div id="sbTimeline" class="sb-timeline">
+        <p>Scenes will appear here.</p>
+      </div>
+    </section>
+
     <div id="sbScenes"></div>
     <div id="sbEditorStatus" class="sb-status"></div>
   </div>
@@ -660,6 +705,41 @@ function sbRender() {
   const container = document.getElementById("sbScenes");
   const scenes = sbCurrent.scenes || [];
 
+  const timelineTotal = scenes.reduce((sum, scene) => {
+    const start = Number(scene.trim_start ?? 0);
+    const end = Number(scene.trim_end ?? scene.duration ?? 0);
+    return sum + Math.max(0, end - start);
+  }, 0);
+
+  const totalDisplay = document.getElementById("sbTimelineTotal");
+  if (totalDisplay) {
+    totalDisplay.textContent =
+      "Total Duration: " + timelineTotal.toFixed(1) + " seconds";
+  }
+
+  const timeline = document.getElementById("sbTimeline");
+  if (timeline) {
+    timeline.innerHTML = scenes.map((scene, index) => {
+      const start = Number(scene.trim_start ?? 0);
+      const end = Number(scene.trim_end ?? scene.duration ?? 0);
+      const effectiveDuration = Math.max(0, end - start);
+
+      return `
+        <div
+          class="sb-timeline-scene"
+          draggable="true"
+          data-scene-id="${sbEscape(scene.scene_id)}"
+          ondragstart="sbTimelineDragStart(event, '${sbEscape(scene.scene_id)}')"
+          ondragover="sbTimelineDragOver(event)"
+          ondrop="sbTimelineDrop(event, '${sbEscape(scene.scene_id)}')"
+        >
+          <strong>Scene ${scene.scene_number || index + 1}</strong>
+          <small>${effectiveDuration.toFixed(1)} seconds</small>
+        </div>
+      `;
+    }).join("");
+  }
+
   container.innerHTML = scenes.map((scene, index) => `
     <div class="sb-scene" data-scene-id="${sbEscape(scene.scene_id)}">
 
@@ -785,6 +865,59 @@ async function sbSaveScene(sceneId) {
   } catch (error) {
     document.getElementById("sbEditorStatus").textContent =
       "Save failed: " + error.message;
+  }
+}
+
+
+let sbDraggedSceneId = null;
+
+function sbTimelineDragStart(event, sceneId) {
+  sbDraggedSceneId = sceneId;
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData("text/plain", sceneId);
+}
+
+function sbTimelineDragOver(event) {
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+}
+
+async function sbTimelineDrop(event, targetSceneId) {
+  event.preventDefault();
+
+  const sourceId = sbDraggedSceneId ||
+    event.dataTransfer.getData("text/plain");
+
+  sbDraggedSceneId = null;
+
+  if (!sourceId || sourceId === targetSceneId) return;
+
+  const scenes = [...(sbCurrent.scenes || [])];
+  const from = scenes.findIndex(s => s.scene_id === sourceId);
+  const to = scenes.findIndex(s => s.scene_id === targetSceneId);
+
+  if (from < 0 || to < 0) return;
+
+  const [moved] = scenes.splice(from, 1);
+  scenes.splice(to, 0, moved);
+
+  try {
+    await sbRequest(
+      "/storyboards/" + encodeURIComponent(sbCurrent.storyboard_id) +
+      "/scenes/reorder",
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          scene_ids: scenes.map(s => s.scene_id)
+        })
+      }
+    );
+
+    await sbOpen(sbCurrent.storyboard_id);
+
+  } catch (error) {
+    document.getElementById("sbEditorStatus").textContent =
+      "Timeline reorder failed: " + error.message;
   }
 }
 
