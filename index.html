@@ -687,6 +687,23 @@ function sbRender() {
         </div>
       </div>
 
+      <div class="grid">
+        <div>
+          <label>Trim Start (seconds)</label>
+          <input type="number"
+            id="sb-trim-start-${sbEscape(scene.scene_id)}"
+            min="0" max="${scene.duration}" step="0.1"
+            value="${scene.trim_start ?? 0}">
+        </div>
+        <div>
+          <label>Trim End (seconds)</label>
+          <input type="number"
+            id="sb-trim-end-${sbEscape(scene.scene_id)}"
+            min="0" max="${scene.duration}" step="0.1"
+            value="${scene.trim_end ?? scene.duration}">
+        </div>
+      </div>
+
       <p class="sb-status">
         Status: ${sbEscape(scene.status)}
         ${scene.error ? " | " + sbEscape(scene.error) : ""}
@@ -745,13 +762,18 @@ async function sbSaveScene(sceneId) {
     const prompt = document.getElementById("sbPrompt_" + sceneId).value.trim();
     const duration = Number(document.getElementById("sbDuration_" + sceneId).value);
     const aspect_ratio = document.getElementById("sbRatio_" + sceneId).value;
+    const trim_start = Number(document.getElementById("sb-trim-start-" + sceneId).value);
+    const trim_end = Number(document.getElementById("sb-trim-end-" + sceneId).value);
+    if (trim_start < 0 || trim_start >= trim_end || trim_end > duration) {
+      throw new Error("Invalid trim range. Check start and end times.");
+    }
 
     await sbRequest(
       "/storyboards/" + encodeURIComponent(sbCurrent.storyboard_id) +
       "/scenes/" + encodeURIComponent(sceneId),
       {
         method: "PATCH",
-        body: JSON.stringify({prompt, duration, aspect_ratio})
+        body: JSON.stringify({prompt, duration, aspect_ratio, trim_start, trim_end})
       }
     );
 

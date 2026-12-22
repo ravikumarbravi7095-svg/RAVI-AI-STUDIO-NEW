@@ -95,11 +95,22 @@ def update_scene(storyboard_id, scene_id, updates):
 
         for scene in storyboard.get("scenes", []):
             if scene.get("scene_id") == scene_id:
+                new_duration = updates.get("duration", scene.get("duration", 5))
+                new_start = updates.get("trim_start", scene.get("trim_start", 0.0))
+                new_end = updates.get("trim_end", scene.get("trim_end"))
+
+                effective_end = new_end if new_end is not None else new_duration
+
+                if new_start < 0 or new_start >= effective_end:
+                    raise ValueError("trim_start must be less than trim_end")
+
+                if effective_end > new_duration:
+                    raise ValueError("trim_end cannot exceed duration")
+
                 for key, value in updates.items():
                     if value is not None:
                         scene[key] = value
 
-                # Recalculate parent Storyboard status atomically.
                 statuses = [
                     item.get("status", "draft")
                     for item in storyboard.get("scenes", [])
@@ -118,7 +129,6 @@ def update_scene(storyboard_id, scene_id, updates):
                 return scene
 
         return None
-
 
 def reorder_scenes(storyboard_id, scene_ids):
     with STORE_LOCK:
