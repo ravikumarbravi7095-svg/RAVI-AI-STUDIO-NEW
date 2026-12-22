@@ -713,6 +713,16 @@ function sbRender() {
           onclick="sbGenerate('${sbEscape(scene.scene_id)}')">
           Generate Video
         </button>
+
+        <label>Split at (seconds)</label>
+        <input type="number"
+          id="sb-split-${sbEscape(scene.scene_id)}"
+          min="5" max="5" step="1" value="5">
+
+        <button type="button" class="sb-secondary"
+          onclick="sbSplitScene('${sbEscape(scene.scene_id)}')">
+          Split Scene
+        </button>
       </div>
 
       ${scene.video_file && scene.status === "completed" ? `
@@ -830,6 +840,37 @@ async function sbGenerate(sceneId) {
 
 // Start with one empty draft scene.
 sbAddDraftScene();
+
+
+
+
+async function sbSplitScene(sceneId) {
+  const input = document.getElementById(`sb-split-${sceneId}`);
+  const splitAt = Number(input?.value);
+
+  if (!Number.isInteger(splitAt) || splitAt !== 5) {
+    alert("For now, split a 10-second scene at 5 seconds.");
+    return;
+  }
+
+  if (!confirm("Split this scene into two 5-second scenes?")) return;
+
+  try {
+    await sbRequest(
+      `/storyboards/${encodeURIComponent(sbCurrentId)}/scenes/${encodeURIComponent(sceneId)}/split`,
+      {
+        method: "POST",
+        body: JSON.stringify({ split_at: splitAt })
+      }
+    );
+
+    alert("Scene split successfully!");
+    await sbOpen(sbCurrentId);
+  } catch (error) {
+    console.error("Scene split failed:", error);
+    alert("Scene split failed: " + error.message);
+  }
+}
 
 
 </script>

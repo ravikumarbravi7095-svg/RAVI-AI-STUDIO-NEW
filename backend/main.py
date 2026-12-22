@@ -16,12 +16,12 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from backend.storyboard_models import (
-    StoryboardCreate, Storyboard, Scene, SceneUpdate, SceneReorder
+    StoryboardCreate, Storyboard, Scene, SceneUpdate, SceneReorder, SceneSplit
 )
 from backend.storyboard_store import (
     save_storyboard, get_storyboard,
     list_storyboards, delete_storyboard, update_scene, reorder_scenes,
-    sync_storyboard_status
+    sync_storyboard_status, split_scene
 )
 
 
@@ -829,3 +829,28 @@ def video_download(job_id: str, x_api_key: Optional[str] = Header(default=None))
         media_type="video/mp4",
         filename=f"RAVI_AI_{job_id}.mp4"
     )
+
+
+@app.post("/storyboards/{storyboard_id}/scenes/{scene_id}/split")
+def split_storyboard_scene(
+    storyboard_id: str,
+    scene_id: str,
+    request: SceneSplit,
+    x_api_key: Optional[str] = Header(default=None)
+):
+    verify_api_key(x_api_key)
+
+    try:
+        result = split_scene(storyboard_id, scene_id, request.split_at)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    if result is None:
+        raise HTTPException(status_code=404, detail="Storyboard or scene not found")
+
+    return {
+        "message": "Scene split successfully",
+        "first_scene": result["first_scene"],
+        "second_scene": result["second_scene"],
+        "storyboard": result["storyboard"]
+    }

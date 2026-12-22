@@ -177,3 +177,70 @@ def sync_storyboard_status(storyboard_id):
         storyboard["status"] = status
         _write_all(all_data)
         return status
+
+
+def split_scene(storyboard_id, scene_id, split_at):
+    from uuid import uuid4
+
+    with STORE_LOCK:
+        all_data = _read_all()
+        storyboard = all_data.get(storyboard_id)
+
+        if storyboard is None:
+            return None
+
+        scenes = storyboard.get("scenes", [])
+
+        for index, scene in enumerate(scenes):
+            if scene.get("scene_id") != scene_id:
+                continue
+
+            duration = scene.get("duration", 5)
+            trim_start = scene.get("trim_start", 0.0)
+            trim_end = scene.get("trim_end")
+            effective_end = trim_end if trim_end is not None else duration
+            effective_duration = effective_end - trim_start
+
+            if not isinstance(split_at, int):
+                raise ValueError("Split position must be a whole number")
+
+            if effective_duration != int(effective_duration):
+                raise ValueError("Scene duration must be a whole number")
+
+            if split_at < 5 or split_at > effective_duration - 5:
+                raise ValueError("Both split scenes must be at least 5 seconds")
+
+            first_duration = split_at
+            second_duration = int(effective_duration - split_at)
+
+            first_scene = dict(scene)
+            second_scene = dict(scene)
+
+            for item, number, part_duration in (
+                (first_scene, index + 1, first_duration),
+                (second_scene, index + 2, second_duration),
+            ):
+                item["scene_id"] = str(uuid4())
+                item["scene_number"] = number
+                item["duration"] = part_duration
+                item["trim_start"] = 0.0
+                item["trim_end"] = None
+                item["status"] = "draft"
+                item["video_job_id"] = None
+                item["video_file"] = None
+                item["error"] = None
+
+            scenes[index:index + 1] = [first_scene, second_scene]
+
+            for number, item in enumerate(scenes, start=1):
+                item["scene_number"] = number
+
+            _write_all(all_data)
+
+            return {
+                "first_scene": first_scene,
+                "second_scene": second_scene,
+                "storyboard": storyboard,
+            }
+
+        return None

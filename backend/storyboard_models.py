@@ -43,3 +43,7 @@ class SceneUpdate(BaseModel):
 
 class SceneReorder(BaseModel):
     scene_ids: list[str] = Field(min_length=1, max_length=100)
+
+
+class SceneSplit(BaseModel):
+    split_at: int = Field(gt=0)
