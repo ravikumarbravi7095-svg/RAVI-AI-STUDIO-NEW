@@ -72,6 +72,337 @@ footer{text-align:center;padding:25px;color:#8294ad}
   border:1px solid #435675;
 }
 
+
+
+/* RAVI AI PROFESSIONAL DASHBOARD */
+body {
+  background: #080b14;
+  color: #eef2ff;
+}
+
+header {
+  margin-left: 248px;
+  padding: 17px 28px;
+  min-height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  text-align: left;
+  background: #0d1322;
+  border-bottom: 1px solid #26334d;
+}
+
+header h1 {
+  font-size: 25px;
+  letter-spacing: 1px;
+}
+
+header p {
+  margin: 5px 0 0;
+  font-size: 13px;
+}
+
+header select {
+  max-width: 150px;
+}
+
+.ravi-sidebar {
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 248px;
+  padding: 24px 15px;
+  display: flex;
+  flex-direction: column;
+  background: #0c1220;
+  border-right: 1px solid #26334d;
+}
+
+.ravi-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 9px 28px;
+}
+
+.ravi-brand-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(135deg,#168bd1,#7951df);
+  font-size: 23px;
+  font-weight: 900;
+}
+
+.ravi-brand strong,
+.ravi-brand small {
+  display: block;
+}
+
+.ravi-brand strong {
+  font-size: 17px;
+}
+
+.ravi-brand small {
+  margin-top: 3px;
+  color: #91a4c3;
+  letter-spacing: 3px;
+  font-size: 10px;
+}
+
+.ravi-nav-label {
+  padding: 18px 10px 9px;
+  color: #7183a2;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 1.5px;
+}
+
+.ravi-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin: 3px 0;
+  border-radius: 9px;
+  color: #aab8d0;
+  text-decoration: none;
+  font-size: 14px;
+  transition: background .2s, color .2s;
+}
+
+.ravi-nav span {
+  width: 20px;
+  text-align: center;
+  font-size: 18px;
+}
+
+.ravi-nav:hover,
+.ravi-nav.active {
+  color: white;
+  background: #1b2942;
+}
+
+.ravi-nav.active {
+  box-shadow: inset 3px 0 #46b8ff;
+}
+
+.ravi-sidebar-bottom {
+  margin-top: auto;
+}
+
+.ravi-plan {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 13px 10px;
+  background: #151f34;
+  border: 1px solid #293956;
+  border-radius: 10px;
+}
+
+.ravi-plan span {
+  color: #a98aff;
+  font-size: 23px;
+}
+
+.ravi-plan strong,
+.ravi-plan small {
+  display: block;
+}
+
+.ravi-plan strong {
+  font-size: 11px;
+}
+
+.ravi-plan small {
+  margin-top: 4px;
+  color: #91a4c3;
+  font-size: 10px;
+}
+
+main.ravi-main {
+  max-width: 1500px;
+  margin: 0 auto 0 248px;
+  padding: 28px;
+}
+
+.ravi-main .card {
+  background: #101a2c;
+  border: 1px solid #293956;
+  border-radius: 15px;
+  box-shadow: 0 8px 28px #0003;
+}
+
+.ravi-main h2 {
+  font-size: 23px;
+}
+
+#generatorPanel {
+  scroll-margin-top: 20px;
+}
+
+#result {
+  min-height: 100px;
+  padding: 15px;
+  margin-top: 15px;
+  background: #080e1b;
+  border: 1px solid #263752;
+  border-radius: 12px;
+}
+
+#storyboardSection,
+#sbTimelinePanel {
+  scroll-margin-top: 20px;
+}
+
+#storyboardSection .sb-timeline-panel {
+  background: #0b1322;
+  border-color: #293956;
+}
+
+@media(max-width:800px) {
+  .ravi-sidebar {
+    position: relative;
+    width: 100%;
+    height: auto;
+    padding: 10px;
+    border-right: 0;
+    border-bottom: 1px solid #26334d;
+  }
+
+  .ravi-brand {
+    padding: 5px 8px 12px;
+  }
+
+  .ravi-nav-label,
+  .ravi-sidebar-bottom {
+    display: none;
+  }
+
+  .ravi-sidebar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .ravi-nav {
+    padding: 9px;
+    font-size: 12px;
+  }
+
+  header {
+    margin-left: 0;
+    padding: 14px;
+  }
+
+  main.ravi-main {
+    margin: 0 auto;
+    padding: 13px;
+  }
+}
+
+@media(max-width:480px) {
+  header h1 {
+    font-size: 19px;
+  }
+
+  header p {
+    font-size: 11px;
+  }
+
+  .ravi-nav {
+    font-size: 11px;
+    gap: 5px;
+  }
+
+  .ravi-main .card {
+    padding: 14px;
+  }
+}
+
+
+/* RAVI AI GENERATOR WORKSPACE */
+.ravi-generator-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, .85fr) minmax(0, 1.15fr);
+  gap: 20px;
+  align-items: stretch;
+  margin-top: 20px;
+}
+
+.ravi-settings-panel,
+.ravi-preview-panel {
+  min-width: 0;
+  padding: 20px;
+  background: #0b1322;
+  border: 1px solid #293956;
+  border-radius: 14px;
+}
+
+.ravi-settings-panel h3,
+.ravi-preview-heading h3 {
+  margin: 0 0 18px;
+  font-size: 17px;
+  color: #dceaff;
+}
+
+.ravi-preview-panel {
+  min-height: 430px;
+}
+
+.ravi-preview-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #293956;
+  margin-bottom: 18px;
+}
+
+.ravi-preview-heading span {
+  color: #8ea3c4;
+  font-size: 12px;
+}
+
+.ravi-preview-panel #result {
+  min-height: 330px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.ravi-preview-panel #result:empty::before {
+  content: "Your generated image or video will appear here";
+  color: #7183a2;
+  text-align: center;
+  padding: 25px;
+}
+
+.ravi-preview-panel #result img,
+.ravi-preview-panel #result video {
+  max-width: 100%;
+  max-height: 480px;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.ravi-settings-panel button {
+  width: 100%;
+}
+
+@media(max-width:850px) {
+  .ravi-generator-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 </style>
 
 <style>
@@ -128,9 +459,57 @@ footer{text-align:center;padding:25px;color:#8294ad}
 </select>
 </header>
 
-<main>
-<div class="card">
+
+<aside id="raviSidebar" class="ravi-sidebar">
+  <div class="ravi-brand">
+    <div class="ravi-brand-icon">R</div>
+    <div>
+      <strong>RAVI AI</strong>
+      <small>STUDIO</small>
+    </div>
+  </div>
+
+  <div class="ravi-nav-label">WORKSPACE</div>
+
+  <a class="ravi-nav active" href="#welcome">
+    <span>⌂</span> Home
+  </a>
+
+  <a class="ravi-nav" href="#generatorPanel">
+    <span>✦</span> AI Generator
+  </a>
+
+  <a class="ravi-nav" href="#storyboardSection">
+    <span>▤</span> Storyboard Studio
+  </a>
+
+  <a class="ravi-nav" href="#sbTimelinePanel">
+    <span>◫</span> Timeline Editor
+  </a>
+
+  <div class="ravi-nav-label">YOUR PROJECTS</div>
+
+  <a class="ravi-nav" href="#sbList">
+    <span>▣</span> My Projects
+  </a>
+
+  <div class="ravi-sidebar-bottom">
+    <div class="ravi-plan">
+      <span>✧</span>
+      <div>
+        <strong>RAVI AI STUDIO</strong>
+        <small>Creative workspace</small>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<main class="ravi-main">
+<div class="card" id="generatorPanel">
 <h2 id="welcome">మీ AI క్రియేషన్ స్టూడియోకి స్వాగతం</h2>
+<div class="ravi-generator-grid">
+<section class="ravi-settings-panel">
+<h3>✦ AI Generation Settings</h3>
 
 <label id="modeLabel">Generation Mode</label>
 <select id="mode">
@@ -184,10 +563,12 @@ footer{text-align:center;padding:25px;color:#8294ad}
 
 <button id="generateButton" onclick="generate()">Generate</button>
 <div id="status">మీ Prompt రాసి Generate నొక్కండి.</div>
+</section>
+<section class="ravi-preview-panel"><div class="ravi-preview-heading"><h3>◫ Preview Studio</h3><span>Generated Output</span></div>
 <div id="result"></div>
+</section>
 </div>
-
-
+</div>
 <div class="card" id="storyboardSection">
 
   <h2>🎬 Storyboard Studio</h2>
