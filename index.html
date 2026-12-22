@@ -62,6 +62,16 @@ footer{text-align:center;padding:25px;color:#8294ad}
 <option value="Cartoon">Cartoon</option>
 </select>
 
+
+<div id="imageQualityOptions">
+ <label for="imageQuality">Image Quality</label>
+ <select id="imageQuality">
+  <option value="720P">720P</option>
+  <option value="1080P">1080P</option>
+  <option value="4K">4K</option>
+ </select>
+</div>
+
 <div id="videoOptions">
 <div class="grid">
 <div>
@@ -211,7 +221,7 @@ function findImage(data){
  );
 }
 
-async function generateImage(prompt, style, ratio){
+async function generateImage(prompt, style, ratio, quality){
  status(language === "te"
   ? "AI ఇమేజ్ తయారవుతోంది..."
   : "Generating AI image...");
@@ -221,15 +231,51 @@ async function generateImage(prompt, style, ratio){
   headers:{"Content-Type":"application/json"},
   body:JSON.stringify({
    prompt:style + ", " + prompt,
-   aspect_ratio:ratio
+   aspect_ratio:ratio,
+   quality:quality
   })
  });
 
- const data = await readJson(response);
- const imageData = findImage(data);
+ const job = await readJson(response);
+
+ if(!response.ok || !job.success || !job.job_id){
+  throw new Error(job.error || "Image job could not be started.");
+ }
+
+ let imageData = null;
+
+ for(let i = 0; i < 180; i++){
+  await new Promise(resolve => setTimeout(resolve, 5000));
+
+  const statusResponse = await fetch(
+   API_URL + "/image-status/" + encodeURIComponent(job.job_id)
+  );
+
+  const jobData = await readJson(statusResponse);
+
+  if(!statusResponse.ok){
+   throw new Error(jobData.error || "Could not check image status.");
+  }
+
+  if(jobData.status === "failed"){
+   throw new Error(jobData.error || "Image generation failed.");
+  }
+
+  if(jobData.status === "completed"){
+   imageData = findImage(jobData);
+   if(!imageData){
+    throw new Error("Image data was not returned.");
+   }
+   break;
+  }
+
+  status(language === "te"
+   ? "AI ఇమేజ్ తయారవుతోంది... వేచి ఉండండి"
+   : "AI image is processing... Please wait");
+ }
 
  if(!imageData){
-  throw new Error("Image data was not returned by the server.");
+  throw new Error("Image generation timed out. Please try again.");
  }
 
  const img = document.createElement("img");
@@ -325,13 +371,14 @@ async function generate(){
 
  const style = $("style").value;
  const ratio = $("ratio").value;
+ const quality = $("imageQuality").value;
 
  $("result").innerHTML = "";
  setBusy(true);
 
  try{
   if($("mode").value === "image"){
-   await generateImage(prompt,style,ratio);
+   await generateImage(prompt,style,ratio,quality);
   }else{
    const seconds = Number($("duration").value);
    await generateVideo(prompt,style,seconds,ratio);
@@ -350,9 +397,13 @@ async function generate(){
 $("mode").addEventListener("change",()=>{
  $("videoOptions").style.display =
   $("mode").value === "video" ? "block" : "none";
+
+ $("imageQualityOptions").style.display =
+  $("mode").value === "image" ? "block" : "none";
 });
 
 $("videoOptions").style.display = "none";
+$("imageQualityOptions").style.display = "block";
 changeLanguage();
 </script>
 </body>
