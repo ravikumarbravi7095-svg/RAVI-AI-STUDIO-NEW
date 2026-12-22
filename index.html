@@ -537,6 +537,14 @@ main.ravi-main {
 <option value="1080P">1080P</option>
 <option value="4K">4K</option>
 </select>
+
+<label for="imageRatio">Image Size / Aspect Ratio</label>
+<select id="imageRatio">
+<option value="16:9">16:9 - Landscape</option>
+<option value="9:16">9:16 - Portrait / Mobile</option>
+<option value="1:1">1:1 - Square</option>
+<option value="4:5">4:5 - Portrait Post</option>
+</select>
 </div>
 
 <div id="videoOptions">
@@ -902,7 +910,9 @@ async function generate(){
  }
 
  const style = $("style").value;
- const ratio = $("ratio").value;
+ const ratio = $("mode").value === "image"
+   ? $("imageRatio").value
+   : $("ratio").value;
 
  $("result").innerHTML = "";
  setBusy(true);
