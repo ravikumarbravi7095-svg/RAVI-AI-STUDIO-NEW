@@ -760,75 +760,148 @@ function findImage(data){
 }
 
 async function generateImage(prompt, style, ratio, quality){
- status(language === "te"
-  ? "AI ఇమేజ్ తయారవుతోంది..."
-  : "Generating AI image...");
+  status(language === "te"
+    ? "AI ఇమేజ్ తయారవుతోంది..."
+    : "Generating AI image...");
 
- const response = await fetch(API_URL + "/generate-image", {
-  method:"POST",
-  headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({
-   prompt:style + ", " + prompt,
-   aspect_ratio:ratio,
-   quality:quality
-  })
- });
+  const apiBase = API_URL.replace(/\/+$/, "");
 
- const job = await readJson(response);
+  const response = await fetch(apiBase + "/generate-image", {
+    method: "POST",
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    },
+    body: JSON.stringify({
+      prompt: style + ", " + prompt,
+      aspect_ratio: ratio,
+      quality: quality
+    })
+  });
 
- if(!response.ok || !job.success || !job.job_id){
-  throw new Error(job.error || "Image job could not be started.");
- }
+  const rawResponse = await response.text();
+  let payload;
 
- let imageData = null;
-
- for(let i = 0; i < 180; i++){
-  await new Promise(resolve => setTimeout(resolve, 5000));
-
-  const statusResponse = await fetch(
-   API_URL + "/image-status/" + encodeURIComponent(job.job_id)
-  );
-
-  const jobData = await readJson(statusResponse);
-
-  if(!statusResponse.ok){
-   throw new Error(jobData.error || "Could not check image status.");
+  try {
+    payload = JSON.parse(rawResponse);
+  } catch (error) {
+    console.error("IMAGE START RAW RESPONSE:", response.status, rawResponse);
+    throw new Error("Image API returned invalid JSON. HTTP " + response.status);
   }
 
-  if(jobData.status === "failed"){
-   throw new Error(jobData.error || "Image generation failed.");
+  console.log("IMAGE START RESPONSE:", response.status, payload);
+
+  if (!response.ok) {
+    throw new Error(
+      payload.detail || payload.message || payload.error ||
+      "Image API HTTP " + response.status
+    );
   }
 
-  if(jobData.status === "completed"){
-   imageData = findImage(jobData);
-   if(!imageData){
-    throw new Error("Image data was not returned.");
-   }
-   break;
+  const job = (
+    payload.data && typeof payload.data === "object"
+  ) ? { ...payload, ...payload.data } : payload;
+
+  const jobId = job.job_id || job.id;
+
+  if (!jobId) {
+    console.error("IMAGE JOB ID MISSING:", payload);
+    throw new Error(
+      "Image job ID missing. Server response: " +
+      JSON.stringify(payload).slice(0, 700)
+    );
   }
+
+  console.log("IMAGE JOB STARTED:", jobId);
+
+  let imageData = null;
+
+  for (let i = 0; i < 180; i++) {
+    await new Promise(resolve => setTimeout(resolve, 5000));
+
+    const statusResponse = await fetch(
+      apiBase + "/image-status/" + encodeURIComponent(jobId),
+      { cache: "no-store" }
+    );
+
+    const statusRaw = await statusResponse.text();
+    let statusPayload;
+
+    try {
+      statusPayload = JSON.parse(statusRaw);
+    } catch (error) {
+      console.error("IMAGE STATUS RAW RESPONSE:", statusRaw);
+      throw new Error(
+        "Invalid image status response. HTTP " + statusResponse.status
+      );
+    }
+
+    console.log("IMAGE STATUS:", statusPayload);
+
+    if (!statusResponse.ok) {
+      throw new Error(
+        statusPayload.detail || statusPayload.message ||
+        statusPayload.error || "Image status HTTP " + statusResponse.status
+      );
+    }
+
+    const jobData = (
+      statusPayload.data && typeof statusPayload.data === "object"
+    ) ? { ...statusPayload, ...statusPayload.data } : statusPayload;
+
+    if (jobData.status === "failed" || jobData.status === "cancelled") {
+      throw new Error(
+        jobData.error || jobData.detail || "Image generation failed."
+      );
+    }
+
+    if (
+      jobData.status === "completed" ||
+      jobData.status === "complete"
+    ) {
+      imageData = findImage(jobData);
+
+      if (!imageData && jobData.data) {
+        imageData = findImage(jobData.data);
+      }
+
+      if (!imageData) {
+        console.error("COMPLETED JOB WITHOUT IMAGE:", jobData);
+        throw new Error("Job completed, but image URL is missing.");
+      }
+
+      break;
+    }
+
+    status(language === "te"
+      ? "AI ఇమేజ్ తయారవుతోంది... " + (i + 1) + "/180"
+      : "AI image processing... " + (i + 1) + "/180");
+  }
+
+  if (!imageData) {
+    throw new Error("Image generation timed out. Please try again.");
+  }
+
+  const img = document.createElement("img");
+  img.src = imageData;
+  img.alt = "RAVI AI Generated Image";
+
+  img.onerror = () => {
+    console.error("IMAGE DISPLAY FAILED:", imageData.slice(0, 100));
+    status(language === "te"
+      ? "ఇమేజ్ లోడ్ కాలేదు. Browser Console చూడండి."
+      : "Image could not be displayed. Check browser console.");
+  };
+
+  $("result").appendChild(img);
+
+  showDownload(imageData, "RAVI-AI-Image.png", "⬇ DOWNLOAD IMAGE");
 
   status(language === "te"
-   ? "AI ఇమేజ్ తయారవుతోంది... వేచి ఉండండి"
-   : "AI image is processing... Please wait");
- }
-
- if(!imageData){
-  throw new Error("Image generation timed out. Please try again.");
- }
-
- const img = document.createElement("img");
- img.src = imageData;
- img.alt = "RAVI AI Image";
-
- $("result").appendChild(img);
- showDownload(imageData, "RAVI-AI-Image.png", "⬇ DOWNLOAD IMAGE");
-
- status(language === "te"
-  ? "మీ AI ఇమేజ్ తయారీ పూర్తయింది!"
-  : "Your AI image is ready!");
+    ? "మీ AI ఇమేజ్ తయారీ పూర్తయింది!"
+    : "Your AI image is ready!");
 }
-
-
 async function generateVideo(prompt, style, seconds, ratio) {
   status(language === "te"
     ? "మీ AI వీడియో అభ్యర్థన పంపిస్తున్నాము..."
